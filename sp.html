@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-[#f4f4f2]">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Student Portal — Chemistry Online Guru</title>
+
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f4f4f2;
+      color: #18181b;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    h1, h2, h3, h4 {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+      letter-spacing: -0.015em;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(6px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop { animation: popIn 0.2s ease-out forwards; }
+  </style>
+  <link rel="manifest" href="./manifest-student.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="COG Student" />
+  <link rel="apple-touch-icon" href="./icon-student-192.png" />
+</head>
+<body class="min-h-full bg-[#f4f4f2] text-zinc-900 flex flex-col overflow-x-hidden">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed top-4 right-3 sm:top-auto sm:bottom-4 sm:right-4 z-50 flex flex-col gap-2 max-w-xs sm:max-w-sm w-[calc(100%-1.5rem)] pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 1: STUDENT LOGIN SCREEN (INDEX + PHONE OR SECRET PIN)-->
+  <!-- ========================================================= -->
+  <main id="view-login" class="flex-1 flex items-center justify-center p-4">
+    <div class="bg-white border border-zinc-200 rounded-2xl max-w-md w-full p-6 sm:p-7 space-y-5 shadow-sm animate-pop">
+      <div class="text-center space-y-2">
+        <div class="mx-auto w-12 h-12 rounded-xl bg-slate-900 text-[#efd298] flex items-center justify-center">
+          <i data-lucide="flask-conical" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold text-zinc-900">Student Portal</h1>
+          <p class="text-xs text-zinc-500 mt-0.5">Chemistry Online Guru • ChemPulse Marks, Receipts &amp; QR Pass</p>
+        </div>
+      </div>
+
+      <!-- Mode Switch: Returning PIN vs First-Time Phone -->
+      <div class="grid grid-cols-2 gap-1 bg-zinc-100 p-1 rounded-xl border border-zinc-200">
+        <button type="button" id="btn-mode-first" class="py-2 px-3 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all">First-Time Login</button>
+        <button type="button" id="btn-mode-pin" class="py-2 px-3 rounded-lg text-xs font-bold text-zinc-600 hover:text-zinc-900 transition-all">Secret PIN Login</button>
+      </div>
+
+      <form id="student-login-form" class="space-y-3.5">
+        <div>
+          <label for="login-index-input" class="block text-[11px] font-bold text-zinc-600 mb-1">Student Index Number</label>
+          <input type="text" id="login-index-input" required autocomplete="username" placeholder="e.g. J2028001" class="w-full min-h-[44px] bg-zinc-50 border border-zinc-300 text-zinc-900 font-mono font-bold uppercase rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 placeholder:normal-case placeholder:font-normal placeholder:text-zinc-400" />
+        </div>
+
+        <div id="login-phone-group">
+          <label for="login-phone-input" class="block text-[11px] font-bold text-zinc-600 mb-1">Registered Phone Number</label>
+          <input type="tel" id="login-phone-input" inputmode="tel" placeholder="e.g. 0771234567" class="w-full min-h-[44px] bg-zinc-50 border border-zinc-300 text-zinc-900 font-semibold rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 placeholder:font-normal placeholder:text-zinc-400" />
+          <p class="text-[11px] text-zinc-500 mt-1">Used only on your first sign-in. You'll create a private Secret PIN right after.</p>
+        </div>
+
+        <div id="login-pin-group" class="hidden">
+          <label for="login-pin-input" class="block text-[11px] font-bold text-zinc-600 mb-1">Your Secret PIN (4–6 digits)</label>
+          <input type="password" id="login-pin-input" inputmode="numeric" maxlength="6" placeholder="Enter your Secret PIN" class="w-full min-h-[44px] bg-zinc-50 border border-zinc-300 text-zinc-900 text-center text-base font-bold tracking-[0.35em] rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-slate-900 placeholder:tracking-normal placeholder:font-normal placeholder:text-xs placeholder:text-zinc-400" />
+          <p class="text-[11px] text-zinc-500 mt-1">Forgot your PIN? Ask your Instructor or Teacher to reset it in class.</p>
+        </div>
+
+        <p id="login-error-box" class="hidden text-xs font-semibold text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+        <button type="submit" id="btn-login-submit" class="w-full min-h-[46px] bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-sm transition-all flex items-center justify-center gap-2">
+          <i data-lucide="arrow-right" class="w-4 h-4"></i> <span id="btn-login-lbl">Continue</span>
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 2: FORCED FIRST-TIME SECRET PIN SETUP                -->
+  <!-- ========================================================= -->
+  <main id="view-set-pin" class="hidden flex-1 flex items-center justify-center p-4">
+    <div class="bg-white border border-zinc-200 rounded-2xl max-w-md w-full p-6 sm:p-7 space-y-5 shadow-sm animate-pop">
+      <div class="text-center space-y-2">
+        <div class="mx-auto w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
+          <i data-lucide="shield-check" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h2 class="text-lg font-extrabold text-zinc-900">Create Your Secret PIN</h2>
+          <p class="text-xs text-zinc-600 mt-1" id="setup-pin-welcome">Welcome! To protect your marks from friends who know your phone number, set a private 4–6 digit PIN.</p>
+        </div>
+      </div>
+
+      <form id="first-pin-form" class="space-y-3.5">
+        <div>
+          <label for="setup-pin-1" class="block text-[11px] font-bold text-zinc-600 mb-1">New Secret PIN (4–6 digits)</label>
+          <input type="password" id="setup-pin-1" required inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" placeholder="e.g. 4829" class="w-full min-h-[44px] bg-zinc-50 border border-zinc-300 text-zinc-900 text-center text-base font-bold tracking-[0.35em] rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-slate-900 placeholder:tracking-normal placeholder:font-normal placeholder:text-xs" />
+        </div>
+        <div>
+          <label for="setup-pin-2" class="block text-[11px] font-bold text-zinc-600 mb-1">Confirm Secret PIN</label>
+          <input type="password" id="setup-pin-2" required inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" placeholder="Re-enter your PIN" class="w-full min-h-[44px] bg-zinc-50 border border-zinc-300 text-zinc-900 text-center text-base font-bold tracking-[0.35em] rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-slate-900 placeholder:tracking-normal placeholder:font-normal placeholder:text-xs" />
+        </div>
+
+        <p id="setup-pin-error" class="hidden text-xs font-semibold text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+        <button type="submit" id="btn-setup-pin-save" class="w-full min-h-[46px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition-all flex items-center justify-center gap-2">
+          <i data-lucide="lock" class="w-4 h-4"></i> Save Secret PIN &amp; View Marks
+        </button>
+        <button type="button" id="btn-setup-pin-back" class="w-full min-h-[40px] bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-bold rounded-xl text-xs">Back to Login</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 3: PRIVATE STUDENT CHEMPULSE DASHBOARD               -->
+  <!-- ========================================================= -->
+  <div id="view-dashboard" class="hidden flex-1 flex flex-col">
+    <header class="bg-white border-b border-zinc-200 sticky top-0 z-30">
+      <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-lg bg-slate-900 text-[#efd298] flex items-center justify-center shrink-0">
+            <i data-lucide="flask-conical" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-extrabold text-sm sm:text-base text-zinc-900 truncate" id="dash-brand-name">Chemistry Online Guru</h1>
+            <p class="text-[11px] text-zinc-500 truncate" id="dash-student-meta">Student • Index</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btn-dash-refresh" class="min-h-[36px] px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-zinc-700 text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Refresh</span>
+          </button>
+          <button type="button" id="btn-open-change-pin" class="min-h-[36px] px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-zinc-700 text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="key-round" class="w-3.5 h-3.5"></i> Change PIN
+          </button>
+          <button type="button" id="btn-sign-out" class="min-h-[36px] px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sign Out
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-5xl w-full mx-auto px-4 py-5 space-y-5 flex-1">
+      <!-- 4-Tab Student Navigation -->
+      <nav class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-white border border-zinc-200 p-1.5 rounded-2xl shadow-sm">
+        <button type="button" data-stu-tab="stu-tab-marks" class="stu-tab-btn min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white flex items-center justify-center gap-1.5 transition-all">
+          <i data-lucide="trending-up" class="w-4 h-4"></i> <span>My Marks</span>
+        </button>
+        <button type="button" data-stu-tab="stu-tab-top20" class="stu-tab-btn min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold text-zinc-600 hover:bg-zinc-100 flex items-center justify-center gap-1.5 transition-all">
+          <i data-lucide="trophy" class="w-4 h-4"></i> <span>Top 20</span>
+        </button>
+        <button type="button" data-stu-tab="stu-tab-receipts" class="stu-tab-btn min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold text-zinc-600 hover:bg-zinc-100 flex items-center justify-center gap-1.5 transition-all">
+          <i data-lucide="file-badge-2" class="w-4 h-4"></i> <span>Receipts</span>
+        </button>
+        <button type="button" data-stu-tab="stu-tab-qr" class="stu-tab-btn min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold text-zinc-600 hover:bg-zinc-100 flex items-center justify-center gap-1.5 transition-all">
+          <i data-lucide="qr-code" class="w-4 h-4"></i> <span>My QR Pass</span>
+          <span id="qr-tab-lock-badge" class="hidden text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">LOCKED</span>
+        </button>
+      </nav>
+
+      <!-- TAB 1: MY MARKS -->
+      <section id="stu-tab-marks" class="stu-tab-panel space-y-5">
+      <!-- Series & Category Picker Bar -->
+      <div class="bg-white border border-zinc-200 rounded-2xl p-4 space-y-3 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p class="text-[11px] font-bold text-zinc-500 uppercase tracking-wider" id="marks-cat-kicker">ChemPulse MCQ Series</p>
+            <h2 class="text-base font-extrabold text-zinc-900 mt-0.5" id="dash-welcome-name">Your Progress &amp; Ranking</h2>
+          </div>
+          <div class="inline-flex bg-zinc-100 border border-zinc-200 p-1 rounded-xl self-start sm:self-auto">
+            <button type="button" data-marks-cat="chempulse" class="marks-cat-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all">ChemPulse <span id="cat-count-cp" class="ml-1 text-[10px] opacity-80">(0)</span></button>
+            <button type="button" data-marks-cat="exams" class="marks-cat-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-600 hover:text-zinc-900 transition-all">Exams <span id="cat-count-ex" class="ml-1 text-[10px] opacity-80">(0)</span></button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 pt-2 border-t border-zinc-100">
+          <label for="series-select" class="text-xs font-bold text-zinc-600 shrink-0">Series:</label>
+          <select id="series-select" class="flex-1 sm:flex-none min-h-[40px] bg-zinc-50 border border-zinc-300 text-zinc-900 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-slate-900 min-w-[220px]"></select>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white border border-zinc-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Series Rank</p>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1" id="kpi-series-rank">—</p>
+          <p class="text-[11px] font-semibold text-zinc-500 mt-0.5" id="kpi-series-total">Select a series</p>
+        </div>
+        <div class="bg-white border border-zinc-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Latest MCQ Mark</p>
+          <p class="text-2xl font-extrabold text-emerald-700 mt-1" id="kpi-latest-mark">—</p>
+          <p class="text-[11px] font-semibold text-zinc-500 mt-0.5 truncate" id="kpi-latest-meta">—</p>
+        </div>
+        <div class="bg-white border border-zinc-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Series Average</p>
+          <p class="text-2xl font-extrabold text-sky-700 mt-1" id="kpi-avg-pct">—</p>
+          <p class="text-[11px] font-semibold text-zinc-500 mt-0.5" id="kpi-papers-sat">0 papers completed</p>
+        </div>
+        <div class="bg-white border border-zinc-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Personal Best</p>
+          <p class="text-2xl font-extrabold text-amber-700 mt-1" id="kpi-best-mark">—</p>
+          <p class="text-[11px] font-semibold text-zinc-500 mt-0.5 truncate" id="kpi-best-paper">—</p>
+        </div>
+      </div>
+
+      <!-- Line Chart Card -->
+      <div class="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-zinc-900 text-sm flex items-center gap-2">
+              <i data-lucide="trending-up" class="w-4 h-4 text-slate-900"></i> MCQ Progress Over Time
+            </h3>
+            <p class="text-[11px] text-zinc-500">Your percentage score vs. Class Average across past ChemPulse papers</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-semibold text-zinc-600">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-900 inline-block"></span> Your Score %</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-zinc-400 inline-block"></span> Class Avg %</span>
+          </div>
+        </div>
+        <div class="relative h-72 w-full">
+          <canvas id="progress-line-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Paper-by-Paper History -->
+      <div class="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-bold text-zinc-900 text-sm flex items-center gap-2">
+            <i data-lucide="list-checks" class="w-4 h-4 text-emerald-700"></i> Past Paper Results
+          </h3>
+          <span class="text-[11px] font-semibold text-zinc-500" id="history-count-lbl">0 papers</span>
+        </div>
+        <div id="papers-history-list" class="space-y-2"></div>
+      </div>
+      </section>
+
+      <!-- TAB 2: TOP 20 LEADERBOARD PER EXAM -->
+      <section id="stu-tab-top20" class="stu-tab-panel hidden space-y-4">
+        <div class="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-extrabold text-zinc-900 flex items-center gap-2">
+                <i data-lucide="trophy" class="w-5 h-5 text-amber-600"></i> Exam Top 20 Leaderboard
+              </h2>
+              <p class="text-[11px] text-zinc-500 mt-0.5" id="top20-exam-meta">Top 20 highest MCQ scorers for the selected ChemPulse exam.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex bg-zinc-100 border border-zinc-200 p-1 rounded-xl">
+                <button type="button" data-top20-cat="chempulse" class="top20-cat-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all">ChemPulse</button>
+                <button type="button" data-top20-cat="exams" class="top20-cat-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-600 hover:text-zinc-900 transition-all">Exams</button>
+              </div>
+              <div class="inline-flex bg-zinc-100 border border-zinc-200 p-1 rounded-xl" id="top20-scope-wrap">
+                <button type="button" data-top20-scope="all" class="top20-scope-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all">All Centers</button>
+                <button type="button" data-top20-scope="center" id="btn-top20-my-center" class="top20-scope-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-zinc-600 hover:text-zinc-900 transition-all">My Center</button>
+              </div>
+              <select id="top20-exam-select" class="min-h-[40px] bg-zinc-50 border border-zinc-300 text-zinc-900 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-slate-900 min-w-[210px]"></select>
+            </div>
+          </div>
+
+          <div id="top20-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: MONTHLY VERIFIED PAYMENT RECEIPTS -->
+      <section id="stu-tab-receipts" class="stu-tab-panel hidden space-y-4">
+        <div class="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-zinc-900 flex items-center gap-2">
+                <i data-lucide="file-badge-2" class="w-5 h-5 text-emerald-700"></i> Official Monthly Receipts
+              </h2>
+              <p class="text-[11px] text-zinc-500 mt-0.5">Download your watermarked Verified Receipt Card (PNG with QR code) for each confirmed paid month to unlock class videos.</p>
+            </div>
+            <span class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full" id="receipts-count-pill">0 verified</span>
+          </div>
+          <div id="student-receipts-list" class="space-y-2.5"></div>
+          <div id="student-receipt-qr-host" class="hidden"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: MY QR PASS (UNLOCKED FOR 2026-DEC PAID STUDENTS) -->
+      <section id="stu-tab-qr" class="stu-tab-panel hidden space-y-4">
+        <!-- Locked State (when 2026-Dec is not confirmed paid) -->
+        <div id="qr-pass-locked" class="hidden bg-white border border-amber-200 rounded-2xl p-6 sm:p-8 text-center space-y-3 shadow-sm">
+          <div class="mx-auto w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center">
+            <i data-lucide="lock" class="w-7 h-7"></i>
+          </div>
+          <h2 class="text-lg font-extrabold text-zinc-900">QR Pass Locked</h2>
+          <p class="text-xs text-zinc-600 max-w-md mx-auto leading-relaxed">
+            Custom QR Pass downloads are unlocked exclusively for students whose <strong id="qr-locked-month-lbl">current month</strong> class fee is confirmed paid by both Manager and Instructor.
+          </p>
+          <p class="text-[11px] font-semibold text-zinc-500">Already paid for this month? Tap <strong>Refresh</strong> at the top after the Instructor confirms your card.</p>
+        </div>
+
+        <!-- Unlocked State (Theme Picker + Live Preview + Download PNG) -->
+        <div id="qr-pass-unlocked" class="hidden bg-white border border-zinc-200 rounded-2xl p-4 sm:p-6 space-y-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-zinc-900 flex items-center gap-2">
+                <i data-lucide="credit-card" class="w-5 h-5 text-emerald-700"></i> Download Your Class QR Pass
+              </h2>
+              <p class="text-[11px] text-zinc-500 mt-0.5">Unlocked for <strong id="qr-unlocked-month-lbl">current month</strong> paid students • Pick your favorite 9cm × 5cm card theme and download as PNG.</p>
+            </div>
+            <span id="qr-verified-month-badge" class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">✓ Month Verified</span>
+          </div>
+
+          <!-- 8 Selectable Artwork Card Designs -->
+          <div class="space-y-1.5">
+            <p class="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Choose Artwork Design (8 Styles)</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="qr-theme-picker">
+              <button type="button" data-qr-theme="charcoal_gold" class="qr-theme-btn p-2.5 rounded-xl border-2 border-slate-900 bg-zinc-50 text-left space-y-1.5 transition-all">
+                <div class="h-6 rounded-md border border-[#d4af6a]" style="background:linear-gradient(120deg,#1f1e1c 55%,#3b3324 82%,#e8c882 100%);"></div>
+                <div class="text-[11px] font-extrabold text-zinc-900">Charcoal &amp; Gold</div>
+              </button>
+              <button type="button" data-qr-theme="aurora_chem" class="qr-theme-btn p-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-left space-y-1.5 transition-all">
+                <div class="h-6 rounded-md border border-teal-400" style="background:linear-gradient(120deg,#0b1120 20%,#0f766e 65%,#38bdf8 100%);"></div>
+                <div class="text-[11px] font-extrabold text-zinc-900">Aurora Chem</div>
+              </button>
+              <button type="button" data-qr-theme="sakura_rose" class="qr-theme-btn p-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-left space-y-1.5 transition-all">
+                <div class="h-6 rounded-md border border-rose-300" style="background:linear-gradient(120deg,#fff1f2 20%,#fecdd3 68%,#e11d48 100%);"></div>
+                <div class="text-[11px] font-extrabold text-zinc-900">Sakura Rose</div>
+              </button>
+              <button type="button" data-qr-theme="blueprint_lab" class="qr-theme-btn p-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-left space-y-1.5 transition-all">
+                <div class="h-6 rounded-md border border-sky-300" style="background:linear-gradient(120deg,#0c2461 25%,#1e3a8a 70%,#60a5fa 100%);"></div>
+                <div class="text-[11px] font-extrabold text-zinc-900">Chem Blueprint</div>
+              </button>
+              <button type="button" data-qr-theme="sunset_wave" class="qr-theme-btn p-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-left space-y-1.5 transition-all">
+                <div class="h-6 rounded-md border border-amber-400" style="background:linear-gradient(120deg,#2e1065 15%,#be185d 60%,#f59e0b 100%);"></div>
+                <div class="text-[11px] font-extrabold text-zinc-900">Sunset Wave</div>
+              </button>
+              <button type="button" data-qr-theme="emerald_botanical" class="qr-theme-btn p-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-left space-y-1.5 transition-all">
+                <div class="h-6 rounded-md border border-emerald-400" style="background:linear-gradient(120deg,#022c22 30%,#065f46 75%,#d4af6a 100%);"></div>
+                <div class="text-[11px] font-extrabold text-zinc-900">Emerald Gold</div>
+              </button>
+              <button type="button" data-qr-theme="cyber_carbon" class="qr-theme-btn p-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-left space-y-1.5 transition-all">
+                <div class="h-6 rounded-md border border-violet-400" style="background:linear-gradient(120deg,#09090b 40%,#312e81 78%,#22d3ee 100%);"></div>
+                <div class="text-[11px] font-extrabold text-zinc-900">Cyber Orbit</div>
+              </button>
+              <button type="button" data-qr-theme="studio_white" class="qr-theme-btn p-2.5 rounded-xl border border-zinc-200 bg-zinc-50 text-left space-y-1.5 transition-all">
+                <div class="h-6 rounded-md border border-zinc-300" style="background:linear-gradient(120deg,#ffffff 55%,#e2e8f0 85%,#0f172a 100%);"></div>
+                <div class="text-[11px] font-extrabold text-zinc-900">Studio Minimal</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- High-Res Live Preview -->
+          <div class="bg-zinc-100 border border-zinc-200 rounded-2xl p-3 sm:p-5 flex justify-center">
+            <img id="student-qr-preview-img" alt="Your Student QR Pass Preview" class="w-full max-w-[560px] h-auto rounded-xl shadow-md" />
+          </div>
+          <div id="student-qr-hidden-host" class="hidden"></div>
+
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <button type="button" id="btn-download-student-qr" class="min-h-[44px] bg-slate-900 hover:bg-slate-800 text-white font-bold px-5 py-2.5 rounded-xl text-xs flex items-center gap-2 shadow-sm">
+              <i data-lucide="download" class="w-4 h-4"></i> Download QR Pass (PNG)
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: CHANGE SECRET PIN -->
+  <div id="change-pin-modal" class="hidden fixed inset-0 z-50 bg-zinc-900/45 flex items-center justify-center p-4">
+    <div class="bg-white border border-zinc-200 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl animate-pop">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-zinc-900 text-sm">Change Secret PIN</h3>
+        <button type="button" id="btn-close-change-pin" class="p-1 text-zinc-500 hover:text-zinc-900">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="change-pin-form" class="space-y-3">
+        <div>
+          <label for="chg-old-pin" class="block text-[11px] font-bold text-zinc-600 mb-1">Current PIN</label>
+          <input type="password" id="chg-old-pin" required inputmode="numeric" maxlength="6" class="w-full min-h-[42px] bg-zinc-50 border border-zinc-300 text-zinc-900 text-center font-bold tracking-[0.3em] rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="chg-new-pin-1" class="block text-[11px] font-bold text-zinc-600 mb-1">New Secret PIN (4–6 digits)</label>
+          <input type="password" id="chg-new-pin-1" required inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" class="w-full min-h-[42px] bg-zinc-50 border border-zinc-300 text-zinc-900 text-center font-bold tracking-[0.3em] rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label for="chg-new-pin-2" class="block text-[11px] font-bold text-zinc-600 mb-1">Confirm New PIN</label>
+          <input type="password" id="chg-new-pin-2" required inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" class="w-full min-h-[42px] bg-zinc-50 border border-zinc-300 text-zinc-900 text-center font-bold tracking-[0.3em] rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <p id="chg-pin-error" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+        <button type="submit" id="btn-chg-pin-submit" class="w-full min-h-[42px] bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs">Update Secret PIN</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyE6HGgAhwUF1uhQhUrz5Mp3EwS5PU-8RuZVuy0klze57ivusXzkNrlTH2TnAU9l1Jbsg/exec';
+    const SESSION_KEY = 'chempulse_student_session_v1';
+
+    let loginMode = 'first'; // 'first' | 'pin'
+    let pendingSetup = { studentId: '', phone: '' };
+    let sessionAuth = { studentId: '', pin: '' };
+    let studentPayload = null;
+    let lineChartInstance = null;
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function refreshIcons() {
+      if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+    }
+
+    function showToast(message, variant = 'info') {
+      const box = document.getElementById('toast-container');
+      const cls = variant === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+        : variant === 'error' ? 'bg-rose-50 border-rose-200 text-rose-900'
+        : 'bg-white border-zinc-200 text-zinc-900';
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border px-3.5 py-2.5 rounded-xl shadow-md text-xs font-semibold animate-pop ${cls}`;
+      el.textContent = message;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    function setLoginMode(mode) {
+      loginMode = mode === 'pin' ? 'pin' : 'first';
+      const bFirst = document.getElementById('btn-mode-first');
+      const bPin = document.getElementById('btn-mode-pin');
+      bFirst.className = loginMode === 'first'
+        ? 'py-2 px-3 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all'
+        : 'py-2 px-3 rounded-lg text-xs font-bold text-zinc-600 hover:text-zinc-900 transition-all';
+      bPin.className = loginMode === 'pin'
+        ? 'py-2 px-3 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all'
+        : 'py-2 px-3 rounded-lg text-xs font-bold text-zinc-600 hover:text-zinc-900 transition-all';
+      document.getElementById('login-phone-group').classList.toggle('hidden', loginMode !== 'first');
+      document.getElementById('login-pin-group').classList.toggle('hidden', loginMode !== 'pin');
+      document.getElementById('btn-login-lbl').textContent = loginMode === 'first' ? 'Verify & Continue' : 'Sign In';
+      document.getElementById('login-error-box').classList.add('hidden');
+    }
+
+    function showView(viewId) {
+      ['view-login', 'view-set-pin', 'view-dashboard'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== viewId);
+      });
+      refreshIcons();
+    }
+
+    async function callChemPulseApi(payload) {
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    function gradeBadgeCls(g) {
+      if (g === 'A') return 'bg-emerald-600 text-white';
+      if (g === 'B') return 'bg-sky-600 text-white';
+      if (g === 'C') return 'bg-slate-800 text-white';
+      if (g === 'S') return 'bg-amber-500 text-white';
+      return 'bg-rose-600 text-white';
+    }
+
+    let activeStuTab = 'stu-tab-marks';
+    let activeMarksCat = 'chempulse'; // 'chempulse' | 'exams'
+    let activeTop20Cat = 'chempulse'; // 'chempulse' | 'exams'
+    let activeTop20Scope = 'all'; // 'all' | 'center'
+    let selectedQrTheme = 'charcoal_gold';
+    let currentQrPassBlob = null;
+    let currentQrPassFilename = '';
+
+    const QR_THEMES = {
+      charcoal_gold:     { bgA: '#1c1b19', bgB: '#2d2923', art: 'benzene',   artCol: 'rgba(239,210,152,0.12)', topA: '#c8a25e', topB: '#f5dca4', border: '#d4af6a', text: '#ffffff', accent: '#efd298', phone: '#f4f4f5', monthBg: '#ffffff', monthTxt: '#18181b', qrBorder: 'transparent', lightCard: false },
+      aurora_chem:       { bgA: '#071326', bgB: '#0f2942', art: 'aurora',    artCol: 'rgba(56,189,248,0.22)',  topA: '#0d9488', topB: '#38bdf8', border: '#2dd4bf', text: '#ffffff', accent: '#5eead4', phone: '#e0f2fe', monthBg: '#ffffff', monthTxt: '#0f172a', qrBorder: 'transparent', lightCard: false },
+      sakura_rose:       { bgA: '#fff5f7', bgB: '#ffe4e8', art: 'sakura',    artCol: 'rgba(225,29,72,0.13)',   topA: '#be123c', topB: '#fb7185', border: '#fda4af', text: '#4c0519', accent: '#be123c', phone: '#881337', monthBg: '#ffffff', monthTxt: '#4c0519', qrBorder: '#fda4af', lightCard: true },
+      blueprint_lab:     { bgA: '#0a1f4d', bgB: '#163578', art: 'blueprint', artCol: 'rgba(147,197,253,0.16)', topA: '#60a5fa', topB: '#e0f2fe', border: '#93c5fd', text: '#ffffff', accent: '#93c5fd', phone: '#e0f2fe', monthBg: '#ffffff', monthTxt: '#0c2461', qrBorder: 'transparent', lightCard: false },
+      sunset_wave:       { bgA: '#240b36', bgB: '#6d184b', art: 'waves',     artCol: 'rgba(251,191,36,0.18)',  topA: '#ec4899', topB: '#fbbf24', border: '#f59e0b', text: '#ffffff', accent: '#fde68a', phone: '#fce7f3', monthBg: '#ffffff', monthTxt: '#240b36', qrBorder: 'transparent', lightCard: false },
+      emerald_botanical: { bgA: '#022c22', bgB: '#064e3b', art: 'benzene',   artCol: 'rgba(212,175,106,0.15)', topA: '#10b981', topB: '#efd298', border: '#d4af6a', text: '#ffffff', accent: '#efd298', phone: '#d1fae5', monthBg: '#ffffff', monthTxt: '#022c22', qrBorder: 'transparent', lightCard: false },
+      cyber_carbon:      { bgA: '#09090b', bgB: '#1e1b4b', art: 'orbit',     artCol: 'rgba(34,211,238,0.18)',  topA: '#6366f1', topB: '#22d3ee', border: '#22d3ee', text: '#ffffff', accent: '#67e8f9', phone: '#e0e7ff', monthBg: '#ffffff', monthTxt: '#09090b', qrBorder: 'transparent', lightCard: false },
+      studio_white:      { bgA: '#ffffff', bgB: '#f4f4f5', art: 'benzene',   artCol: 'rgba(15,23,42,0.06)',    topA: '#0f172a', topB: '#334155', border: '#0f172a', text: '#0f172a', accent: '#0284c7', phone: '#334155', monthBg: '#ffffff', monthTxt: '#0f172a', qrBorder: '#0f172a', lightCard: true }
+    };
+
+    function drawHexagon(ctx, cx, cy, r) {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI / 3) * i - Math.PI / 6;
+        const x = cx + r * Math.cos(ang), y = cy + r * Math.sin(ang);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+
+    function drawThemeArtwork(ctx, t, W, H) {
+      ctx.save();
+      if (t.art === 'benzene') {
+        ctx.strokeStyle = t.artCol; ctx.lineWidth = 3;
+        const pts = [[760, 140, 62], [868, 202, 62], [760, 264, 62], [652, 202, 62], [976, 140, 62], [1110, 160, 56], [690, 440, 54], [784, 495, 54]];
+        pts.forEach(([cx, cy, r]) => {
+          drawHexagon(ctx, cx, cy, r);
+          ctx.beginPath(); ctx.arc(cx, cy, r * 0.56, 0, Math.PI * 2); ctx.stroke();
+        });
+      } else if (t.art === 'aurora') {
+        const g1 = ctx.createRadialGradient(980, 120, 40, 980, 120, 520);
+        g1.addColorStop(0, 'rgba(45, 212, 191, 0.36)'); g1.addColorStop(0.55, 'rgba(56, 189, 248, 0.14)'); g1.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
+        const g2 = ctx.createRadialGradient(240, 620, 30, 240, 620, 460);
+        g2.addColorStop(0, 'rgba(16, 185, 129, 0.25)'); g2.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = 'rgba(94, 234, 212, 0.18)'; ctx.lineWidth = 2.5;
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath();
+          ctx.moveTo(0, 210 + i * 38);
+          ctx.bezierCurveTo(380, 90 + i * 45, 820, 340 - i * 30, W, 140 + i * 32);
+          ctx.stroke();
+        }
+      } else if (t.art === 'sakura') {
+        const g = ctx.createRadialGradient(1080, 130, 20, 1080, 130, 440);
+        g.addColorStop(0, 'rgba(251, 113, 133, 0.25)'); g.addColorStop(1, 'rgba(255, 241, 242, 0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        const petals = [[760, 130, 26, 0.4], [840, 190, 20, -0.5], [960, 115, 28, 0.8], [670, 240, 18, 1.1], [720, 420, 22, -0.3], [1160, 110, 24, 0.2], [580, 120, 16, 0.9]];
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.14)';
+        petals.forEach(([x, y, s, rot]) => {
+          ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+          ctx.beginPath(); ctx.ellipse(0, 0, s, s * 0.52, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+        ctx.strokeStyle = 'rgba(190, 18, 60, 0.12)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(1050, 120, 190, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(1050, 120, 260, 0, Math.PI * 2); ctx.stroke();
+      } else if (t.art === 'blueprint') {
+        ctx.strokeStyle = 'rgba(147, 197, 253, 0.09)'; ctx.lineWidth = 1.5;
+        for (let x = 40; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+        for (let y = 40; y < H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+        ctx.strokeStyle = 'rgba(147, 197, 253, 0.22)'; ctx.lineWidth = 2.5;
+        drawHexagon(ctx, 840, 145, 58); drawHexagon(ctx, 940, 202, 58);
+        ctx.beginPath(); ctx.arc(840, 145, 32, 0, Math.PI * 2); ctx.stroke();
+      } else if (t.art === 'waves') {
+        const glow = ctx.createRadialGradient(1120, 620, 40, 1120, 620, 560);
+        glow.addColorStop(0, 'rgba(245, 158, 11, 0.38)'); glow.addColorStop(0.6, 'rgba(236, 72, 153, 0.18)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+        for (let i = 0; i < 5; i++) {
+          ctx.strokeStyle = `rgba(253, 230, 138, ${0.14 - i * 0.02})`; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(0, 520 + i * 28);
+          ctx.bezierCurveTo(320, 390 + i * 35, 760, 660 - i * 24, W, 380 + i * 30);
+          ctx.stroke();
+        }
+      } else if (t.art === 'orbit') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.035)'; ctx.lineWidth = 2;
+        for (let i = -H; i < W; i += 28) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + H, H); ctx.stroke(); }
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.22)'; ctx.lineWidth = 2.5;
+        [0, 0.9, 1.8].forEach(rot => {
+          ctx.save(); ctx.translate(930, 360); ctx.rotate(rot);
+          ctx.beginPath(); ctx.ellipse(0, 0, 290, 95, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        });
+      }
+      ctx.restore();
+    }
+
+    const MONTHS_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+    function switchStuTab(tabId) {
+      activeStuTab = tabId;
+      document.querySelectorAll('.stu-tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== tabId));
+      document.querySelectorAll('.stu-tab-btn').forEach(b => {
+        const act = b.dataset.stuTab === tabId;
+        b.className = act
+          ? 'stu-tab-btn min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white flex items-center justify-center gap-1.5 transition-all'
+          : 'stu-tab-btn min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold text-zinc-600 hover:bg-zinc-100 flex items-center justify-center gap-1.5 transition-all';
+      });
+      if (tabId === 'stu-tab-top20') renderTop20Tab();
+      if (tabId === 'stu-tab-receipts') renderStudentReceiptsTab();
+      if (tabId === 'stu-tab-qr') renderStudentQrTab();
+      refreshIcons();
+    }
+
+    function getActiveTop20Boards() {
+      if (!studentPayload) return [];
+      return activeTop20Cat === 'exams'
+        ? (Array.isArray(studentPayload.generalExamLeaderboards) ? studentPayload.generalExamLeaderboards : [])
+        : (Array.isArray(studentPayload.examLeaderboards) ? studentPayload.examLeaderboards : []);
+    }
+
+    function renderTop20Tab() {
+      if (!studentPayload) return;
+      document.querySelectorAll('.top20-cat-btn').forEach(b => {
+        const act = b.dataset.top20Cat === activeTop20Cat;
+        b.className = act
+          ? 'top20-cat-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all'
+          : 'top20-cat-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-600 hover:text-zinc-900 transition-all';
+      });
+      const boards = getActiveTop20Boards();
+      const sel = document.getElementById('top20-exam-select');
+      const prev = sel.value;
+      if (boards.length === 0) {
+        sel.innerHTML = '<option value="">No results yet</option>';
+        document.getElementById('top20-exam-meta').textContent = activeTop20Cat === 'exams'
+          ? 'No exams have been graded yet.'
+          : 'No ChemPulse MCQ papers have been graded yet.';
+        document.getElementById('top20-list').innerHTML = '<p class="text-xs text-zinc-500 text-center py-8">Top 20 rankings will appear here once marks are published.</p>';
+        return;
+      }
+      sel.innerHTML = boards.slice().reverse().map(b =>
+        `<option value="${escapeHtml(b.id)}">[${escapeHtml(b.series)}] ${escapeHtml(b.title)} (${escapeHtml(b.date || '')})</option>`
+      ).join('');
+      if (prev && boards.some(b => b.id === prev)) sel.value = prev;
+      renderSelectedExamTop20();
+    }
+
+    function renderSelectedExamTop20() {
+      if (!studentPayload) return;
+      const boards = getActiveTop20Boards();
+      const examId = document.getElementById('top20-exam-select').value;
+      const exam = boards.find(b => b.id === examId) || boards[boards.length - 1];
+      if (!exam) return;
+
+      const stuPref = (studentPayload.student && studentPayload.student.prefix) || '';
+      const myCenterBtn = document.getElementById('btn-top20-my-center');
+      if (myCenterBtn) myCenterBtn.textContent = stuPref ? `${stuPref} Only` : 'My Center';
+      document.querySelectorAll('.top20-scope-btn').forEach(b => {
+        const act = b.dataset.top20Scope === activeTop20Scope;
+        b.className = act
+          ? 'top20-scope-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all'
+          : 'top20-scope-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-zinc-600 hover:text-zinc-900 transition-all';
+      });
+
+      const useCenter = activeTop20Scope === 'center' && Array.isArray(exam.centerTop20);
+      const satCount = useCenter ? (exam.centerTotalSat || exam.centerTop20.length) : exam.totalSat;
+      document.getElementById('top20-exam-meta').textContent =
+        `${exam.series} • ${exam.title}${useCenter && stuPref ? ' (' + stuPref + ' Center)' : ''} • ${satCount} student${satCount === 1 ? '' : 's'} sat • Class Avg: ${exam.classAvgPct}%`;
+
+      const listEl = document.getElementById('top20-list');
+      const top20 = useCenter ? exam.centerTop20 : (Array.isArray(exam.top20) ? exam.top20 : []);
+      if (top20.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-zinc-500 text-center py-8">No marks entered for this exam yet.</p>';
+        return;
+      }
+      listEl.innerHTML = top20.map(row => {
+        const medalCls = row.rank === 1 ? 'bg-amber-400 text-zinc-950'
+          : row.rank === 2 ? 'bg-zinc-300 text-zinc-950'
+          : row.rank === 3 ? 'bg-amber-700 text-white'
+          : 'bg-zinc-200 text-zinc-800';
+        const rowWrap = row.isMe
+          ? 'bg-emerald-50 border-emerald-400 ring-1 ring-emerald-400'
+          : 'bg-zinc-50 border-zinc-200';
+        return `
+          <div class="p-3 rounded-xl border flex items-center justify-between gap-2.5 ${rowWrap}">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-lg font-black text-xs flex items-center justify-center shrink-0 ${medalCls}">#${row.rank}</span>
+              <div class="min-w-0">
+                <div class="font-bold text-xs sm:text-sm text-zinc-900 truncate flex items-center gap-1.5">
+                  <span>${escapeHtml(row.name)}</span>
+                  ${row.isMe ? '<span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-emerald-600 text-white shrink-0">YOU</span>' : ''}
+                </div>
+                <div class="text-[10px] font-mono text-zinc-500">${escapeHtml(row.id)}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-mono font-extrabold text-xs sm:text-sm text-zinc-900">${row.marks}/${row.maxMarks}</span>
+              <span class="px-2 py-1 rounded-lg text-[11px] font-extrabold ${gradeBadgeCls(row.grade)}">${escapeHtml(row.grade)} (${row.pct}%)</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function wrapCanvasText(ctx, text, x, y, maxW, lineH, maxLines) {
+      const words = String(text || '').split(/\s+/);
+      let line = '', lines = 1;
+      for (let i = 0; i < words.length; i++) {
+        const test = line ? `${line} ${words[i]}` : words[i];
+        if (ctx.measureText(test).width > maxW && line) {
+          if (lines >= maxLines) { ctx.fillText(line + '…', x, y); return y + lineH; }
+          ctx.fillText(line, x, y); line = words[i]; y += lineH; lines++;
+        } else { line = test; }
+      }
+      if (line) ctx.fillText(line, x, y);
+      return y + lineH;
+    }
+
+    function fallbackVerifyCode(studentId, ym) {
+      const seed = `${String(studentId || '').trim().toUpperCase()}|${String(ym || '').trim().toUpperCase()}|COG-CHEM-2026-TRUST`;
+      let h = 2166136261;
+      for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
+      const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+      let sig = '', v = (h >>> 0);
+      for (let i = 0; i < 4; i++) { sig += alphabet[v % alphabet.length]; v = Math.floor(v / alphabet.length) ^ ((h >>> (i * 5 + 3)) & 31); }
+      return `COG-${String(ym || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase()}-${sig}`;
+    }
+
+    function renderStudentReceiptsTab() {
+      if (!studentPayload) return;
+      const stu = studentPayload.student || {};
+      const list = Array.isArray(studentPayload.confirmedPayments) ? studentPayload.confirmedPayments : [];
+      document.getElementById('receipts-count-pill').textContent = `${list.length} verified`;
+      const box = document.getElementById('student-receipts-list');
+      if (list.length === 0) {
+        box.innerHTML = '<div class="p-6 text-center bg-zinc-50 border border-zinc-200 rounded-xl space-y-1"><p class="text-xs font-bold text-zinc-700">No confirmed monthly receipts yet.</p><p class="text-[11px] text-zinc-500">Once both your Class Manager and Instructor confirm your monthly payment, your official receipt will appear here automatically.</p></div>';
+        return;
+      }
+      box.innerHTML = list.map((p, idx) => {
+        const code = (p.receipt && p.receipt !== 'PENDING-VERIFY') ? p.receipt : fallbackVerifyCode(stu.id, p.ym);
+        return `
+          <div class="p-3.5 bg-zinc-50 border border-zinc-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-extrabold text-zinc-900">${escapeHtml(p.ym)}</span>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">✓ CONFIRMED PAID</span>
+              </div>
+              <div class="text-[11px] text-zinc-500 mt-1">
+                Verify Code: <span class="font-mono font-bold text-emerald-800">${escapeHtml(code)}</span> • Paid: ${escapeHtml(p.date || 'Verified')} (${escapeHtml(p.method || 'Cash')})
+              </div>
+            </div>
+            <button type="button" data-dl-receipt-idx="${idx}" class="min-h-[38px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 shrink-0">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Download Receipt PNG
+            </button>
+          </div>
+        `;
+      }).join('');
+      refreshIcons();
+    }
+
+    function downloadStudentReceiptPng(payItem) {
+      if (!studentPayload || !studentPayload.student || !payItem) return;
+      const stu = studentPayload.student;
+      const brand = (studentPayload.brandName || 'CHEMISTRY ONLINE GURU').toUpperCase();
+      const batchName = (stu.batches && stu.batches[0]) || 'A/L Chemistry';
+      const code = (payItem.receipt && payItem.receipt !== 'PENDING-VERIFY') ? payItem.receipt : fallbackVerifyCode(stu.id, payItem.ym);
+      const qrPayload = `COG-VERIFY|${stu.id}|${payItem.ym}|${code}`;
+
+      const qrHost = document.getElementById('student-receipt-qr-host');
+      qrHost.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(qrHost, { text: qrPayload, width: 320, height: 320, colorDark: '#064e3b', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+      }
+
+      const drawReceipt = (logoImg) => {
+        const qrSource = qrHost.querySelector('canvas') || qrHost.querySelector('img');
+        const W = 1284, H = 760;
+        const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+        const ctx = canvas.getContext('2d');
+
+        ctx.save();
+        drawRoundedRect(ctx, 12, 12, W - 24, H - 24, 38);
+        ctx.clip();
+
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0, '#ffffff'); bgGrad.addColorStop(0.55, '#f0fdf4'); bgGrad.addColorStop(1, '#ecfdf5');
+        ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
+
+        // Repeating anti-tamper watermark
+        ctx.save();
+        ctx.translate(W / 2, H / 2); ctx.rotate(-0.32);
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.065)'; ctx.font = '900 32px Inter, system-ui, sans-serif';
+        const wmText = `VERIFIED • ${brand.slice(0, 22)} • ${code}`;
+        for (let wy = -520; wy <= 520; wy += 95) {
+          for (let wx = -900; wx <= 900; wx += 620) ctx.fillText(wmText, wx, wy);
+        }
+        ctx.restore();
+
+        // Top security banner
+        const hdrGrad = ctx.createLinearGradient(0, 0, W, 0);
+        hdrGrad.addColorStop(0, '#022c22'); hdrGrad.addColorStop(0.55, '#064e3b'); hdrGrad.addColorStop(1, '#047857');
+        ctx.fillStyle = hdrGrad; ctx.fillRect(0, 0, W, 168);
+
+        const rTextX = logoImg ? 174 : 54;
+        if (logoImg) {
+          drawRoundedRect(ctx, 48, 32, 104, 104, 18); ctx.fillStyle = '#ffffff'; ctx.fill();
+          const box = 84, sc = Math.min(box / (logoImg.width || 1), box / (logoImg.height || 1));
+          const dw = (logoImg.width || box) * sc, dh = (logoImg.height || box) * sc;
+          ctx.drawImage(logoImg, 48 + (104 - dw) / 2, 32 + (104 - dh) / 2, dw, dh);
+        }
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 36px Inter, system-ui, sans-serif';
+        ctx.fillText(brand.slice(0, logoImg ? 24 : 30), rTextX, 78);
+        ctx.fillStyle = '#a7f3d0'; ctx.font = '700 22px Inter, system-ui, sans-serif';
+        ctx.fillText('OFFICIAL VERIFIED PAYMENT RECEIPT', rTextX, 124);
+
+        const sealText = '✓ INSTRUCTOR VERIFIED';
+        ctx.font = '900 22px Inter, system-ui, sans-serif';
+        const sealW = ctx.measureText(sealText).width + 44;
+        drawRoundedRect(ctx, W - 54 - sealW, 54, sealW, 58, 16);
+        ctx.fillStyle = '#10b981'; ctx.fill();
+        ctx.fillStyle = '#022c22'; ctx.textAlign = 'center';
+        ctx.fillText(sealText, W - 54 - sealW / 2, 91);
+        ctx.textAlign = 'left';
+
+        ctx.fillStyle = '#047857'; ctx.font = '800 20px Inter, system-ui, sans-serif';
+        ctx.fillText('STUDENT', 54, 226);
+        ctx.fillStyle = '#0f172a'; ctx.font = '900 44px Inter, system-ui, sans-serif';
+        const afterNameY = wrapCanvasText(ctx, stu.name, 54, 280, 680, 52, 2);
+
+        ctx.fillStyle = '#334155'; ctx.font = '800 28px monospace';
+        ctx.fillText(`INDEX: ${stu.id}`, 54, afterNameY + 12);
+
+        const boxY = Math.max(afterNameY + 42, 395);
+        drawRoundedRect(ctx, 54, boxY, 680, 126, 20);
+        ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fill();
+        ctx.strokeStyle = '#a7f3d0'; ctx.lineWidth = 3; ctx.stroke();
+
+        ctx.fillStyle = '#64748b'; ctx.font = '700 18px Inter, system-ui, sans-serif';
+        ctx.fillText('CLASS / BATCH', 78, boxY + 34);
+        ctx.fillStyle = '#0f172a'; ctx.font = '800 24px Inter, system-ui, sans-serif';
+        ctx.fillText(batchName.slice(0, 38), 78, boxY + 66);
+        ctx.fillStyle = '#047857'; ctx.font = '800 22px Inter, system-ui, sans-serif';
+        ctx.fillText(`MONTH: ${payItem.ym}   •   DATE: ${payItem.date || 'Verified'}`, 78, boxY + 104);
+
+        const codeY = boxY + 148;
+        drawRoundedRect(ctx, 54, codeY, 680, 118, 22);
+        ctx.fillStyle = '#022c22'; ctx.fill();
+        ctx.fillStyle = '#6ee7b7'; ctx.font = '800 18px Inter, system-ui, sans-serif';
+        ctx.fillText('TAMPER-PROOF VERIFY CODE (UPLOAD THIS IMAGE TO WEBSITE)', 78, codeY + 36);
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 42px monospace';
+        ctx.fillText(code, 78, codeY + 92);
+
+        const qrBoxSize = 420, qrBoxX = W - 54 - qrBoxSize, qrBoxY = 212;
+        drawRoundedRect(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize + 80, 26);
+        ctx.fillStyle = '#ffffff'; ctx.fill();
+        ctx.strokeStyle = '#047857'; ctx.lineWidth = 7; ctx.stroke();
+        if (qrSource) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(qrSource, qrBoxX + 34, qrBoxY + 26, qrBoxSize - 68, qrBoxSize - 68);
+          ctx.imageSmoothingEnabled = true;
+        }
+        ctx.fillStyle = '#064e3b'; ctx.font = '900 22px Inter, system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('SCAN QR TO VERIFY', qrBoxX + qrBoxSize / 2, qrBoxY + qrBoxSize + 24);
+        ctx.fillStyle = '#64748b'; ctx.font = '700 17px Inter, system-ui, sans-serif';
+        ctx.fillText('Valid only in live database', qrBoxX + qrBoxSize / 2, qrBoxY + qrBoxSize + 54);
+        ctx.textAlign = 'left';
+
+        ctx.restore();
+        drawRoundedRect(ctx, 12, 12, W - 24, H - 24, 38);
+        ctx.strokeStyle = '#10b981'; ctx.lineWidth = 6; ctx.stroke();
+
+        canvas.toBlob(blob => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = `${stu.id}_${payItem.ym}_Verified_Receipt.png`;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(`Downloaded ${payItem.ym} Verified Receipt!`, 'success');
+        }, 'image/png');
+      };
+
+      setTimeout(() => {
+        if (studentPayload.brandLogo) {
+          const img = new Image();
+          img.onload = () => drawReceipt(img);
+          img.onerror = () => drawReceipt(null);
+          img.src = studentPayload.brandLogo;
+        } else {
+          drawReceipt(null);
+        }
+      }, 80);
+    }
+
+    function renderStudentQrTab() {
+      if (!studentPayload) return;
+      const stu = studentPayload.student || {};
+      const unlocked = Boolean(stu.currentMonthPaid || stu.dec2026Paid);
+      const mLbl = stu.activeMonthLabel || 'Current Month';
+      const lm = document.getElementById('qr-locked-month-lbl'); if (lm) lm.textContent = mLbl;
+      const um = document.getElementById('qr-unlocked-month-lbl'); if (um) um.textContent = mLbl;
+      const vb = document.getElementById('qr-verified-month-badge'); if (vb) vb.textContent = `✓ ${mLbl} Verified`;
+      document.getElementById('qr-tab-lock-badge').classList.toggle('hidden', unlocked);
+      document.getElementById('qr-pass-locked').classList.toggle('hidden', unlocked);
+      document.getElementById('qr-pass-unlocked').classList.toggle('hidden', !unlocked);
+      if (!unlocked) return;
+
+      document.querySelectorAll('.qr-theme-btn').forEach(b => {
+        const act = b.dataset.qrTheme === selectedQrTheme;
+        b.className = act
+          ? 'qr-theme-btn p-2.5 rounded-xl border-2 border-slate-900 bg-zinc-50 text-left space-y-1.5 transition-all'
+          : 'qr-theme-btn p-2.5 rounded-xl border border-zinc-200 bg-zinc-50 hover:border-zinc-400 text-left space-y-1.5 transition-all';
+      });
+      renderStudentQrPassCanvas();
+    }
+
+    function renderStudentQrPassCanvas() {
+      if (!studentPayload || !studentPayload.student || !(studentPayload.student.currentMonthPaid || studentPayload.student.dec2026Paid)) return;
+      const stu = studentPayload.student;
+      const t = QR_THEMES[selectedQrTheme] || QR_THEMES.charcoal_gold;
+      const brand = (studentPayload.brandName || 'CHEMISTRY ONLINE GURU').toUpperCase();
+      const batchName = (stu.batches && stu.batches[0]) || 'A/L Chemistry';
+      const qrHost = document.getElementById('student-qr-hidden-host');
+      qrHost.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(qrHost, { text: `STU:${stu.id}`, width: 320, height: 320, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+      }
+
+      const drawCard = (logoImg) => {
+        const qrSource = qrHost.querySelector('canvas') || qrHost.querySelector('img');
+        const W = 1260, H = 700;
+        const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+        const ctx = canvas.getContext('2d');
+
+        ctx.save();
+        drawRoundedRect(ctx, 10, 10, W - 20, H - 20, 36);
+        ctx.clip();
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0, t.bgA); bgGrad.addColorStop(1, t.bgB);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+        drawThemeArtwork(ctx, t, W, H);
+
+        // Top accent bar
+        const topGrad = ctx.createLinearGradient(0, 0, W, 0);
+        topGrad.addColorStop(0, t.topA); topGrad.addColorStop(0.5, t.topB); topGrad.addColorStop(1, t.topA);
+        ctx.fillStyle = topGrad;
+        ctx.fillRect(10, 10, W - 20, 34);
+
+        const leftX = 76;
+        if (logoImg) {
+          drawRoundedRect(ctx, leftX, 74, 88, 88, 16);
+          ctx.fillStyle = '#ffffff'; ctx.fill();
+          const pad = 8, box = 72;
+          const sc = Math.min(box / (logoImg.width || 1), box / (logoImg.height || 1));
+          const dw = (logoImg.width || box) * sc, dh = (logoImg.height || box) * sc;
+          ctx.drawImage(logoImg, leftX + (88 - dw) / 2, 74 + (88 - dh) / 2, dw, dh);
+        } else {
+          ctx.strokeStyle = t.accent; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(leftX + 22, 82); ctx.lineTo(leftX + 54, 82);
+          ctx.moveTo(leftX + 30, 82); ctx.lineTo(leftX + 30, 110); ctx.lineTo(leftX + 10, 148);
+          ctx.quadraticCurveTo(leftX + 6, 158, leftX + 16, 158);
+          ctx.lineTo(leftX + 60, 158);
+          ctx.quadraticCurveTo(leftX + 70, 158, leftX + 66, 148);
+          ctx.lineTo(leftX + 46, 110); ctx.lineTo(leftX + 46, 82);
+          ctx.stroke();
+        }
+
+        const brandX = logoImg ? leftX + 112 : leftX + 94;
+        ctx.fillStyle = t.text; ctx.font = '900 36px Inter, system-ui, sans-serif';
+        ctx.fillText(brand.slice(0, 30), brandX, 112);
+        ctx.fillStyle = t.accent; ctx.font = '700 24px Inter, system-ui, sans-serif';
+        ctx.fillText(batchName.slice(0, 40), brandX, 150);
+
+        ctx.fillStyle = t.text; ctx.font = '900 44px Inter, system-ui, sans-serif';
+        const afterNameY = wrapCanvasText(ctx, stu.name, leftX, 256, 660, 52, 2);
+
+        const idY = Math.max(afterNameY + 12, 312);
+        ctx.fillStyle = t.accent; ctx.font = '800 34px monospace';
+        ctx.fillText(stu.id, leftX, idY);
+
+        ctx.fillStyle = t.phone; ctx.font = '700 26px Inter, system-ui, sans-serif';
+        ctx.fillText(stu.phone || '', leftX, idY + 42);
+
+        const tierLbl = `${String(stu.feeTier || 'full').toUpperCase()} CARD`;
+        ctx.font = '800 19px Inter, system-ui, sans-serif';
+        const tierW = ctx.measureText(tierLbl).width + 38;
+        drawRoundedRect(ctx, leftX, idY + 62, tierW, 38, 19);
+        ctx.strokeStyle = t.accent; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = t.accent; ctx.fillText(tierLbl, leftX + 19, idY + 87);
+
+        const gx = leftX, gy = 524, cols = 6, gap = 10, cellW = (646 - gap * 5) / 6, cellH = 62;
+        MONTHS_SHORT.forEach((m, idx) => {
+          const x = gx + (idx % cols) * (cellW + gap), y = gy + Math.floor(idx / cols) * (cellH + gap);
+          drawRoundedRect(ctx, x, y, cellW, cellH, 4);
+          ctx.fillStyle = t.monthBg; ctx.fill();
+          if (t.lightCard) { ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2; ctx.stroke(); }
+          ctx.fillStyle = t.monthTxt; ctx.font = '900 22px Inter, system-ui, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(m, x + cellW / 2, y + 40);
+        });
+        ctx.textAlign = 'left';
+
+        const qrPanelW = 406, qrPanelH = 434, qrPanelX = W - 64 - qrPanelW, qrPanelY = 200;
+        drawRoundedRect(ctx, qrPanelX, qrPanelY, qrPanelW, qrPanelH, 28);
+        ctx.fillStyle = '#ffffff'; ctx.fill();
+        if (t.qrBorder !== 'transparent') { ctx.strokeStyle = t.qrBorder; ctx.lineWidth = 5; ctx.stroke(); }
+        if (qrSource) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(qrSource, qrPanelX + 34, qrPanelY + 26, qrPanelW - 68, qrPanelW - 68);
+          ctx.imageSmoothingEnabled = true;
+        }
+        ctx.fillStyle = '#18181b'; ctx.font = '800 22px Inter, system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('CLASS QR PASS', qrPanelX + qrPanelW / 2, qrPanelY + qrPanelH - 22);
+        ctx.textAlign = 'left';
+
+        ctx.restore();
+        drawRoundedRect(ctx, 10, 10, W - 20, H - 20, 36);
+        ctx.strokeStyle = t.border; ctx.lineWidth = 6; ctx.stroke();
+
+        document.getElementById('student-qr-preview-img').src = canvas.toDataURL('image/png');
+        canvas.toBlob(blob => {
+          currentQrPassBlob = blob;
+          currentQrPassFilename = `${stu.id}_${selectedQrTheme}_QR_Pass.png`;
+        }, 'image/png');
+      };
+
+      setTimeout(() => {
+        if (studentPayload.brandLogo) {
+          const img = new Image();
+          img.onload = () => drawCard(img);
+          img.onerror = () => drawCard(null);
+          img.src = studentPayload.brandLogo;
+        } else {
+          drawCard(null);
+        }
+      }, 80);
+    }
+
+    function getActiveStudentAssessments() {
+      if (!studentPayload) return { items: [], seriesStats: {} };
+      if (activeMarksCat === 'exams') {
+        return {
+          items: Array.isArray(studentPayload.generalExams) ? studentPayload.generalExams : [],
+          seriesStats: studentPayload.generalExamSeriesStats || {}
+        };
+      }
+      return {
+        items: Array.isArray(studentPayload.papers) ? studentPayload.papers : [],
+        seriesStats: studentPayload.seriesStats || {}
+      };
+    }
+
+    function populateMarksSeriesSelect() {
+      const { items } = getActiveStudentAssessments();
+      const seriesNames = [...new Set(items.map(p => p.series).filter(Boolean))];
+      const sel = document.getElementById('series-select');
+      const prev = sel.value;
+      if (seriesNames.length === 0) {
+        sel.innerHTML = activeMarksCat === 'exams'
+          ? '<option value="ALL">All Exams</option>'
+          : '<option value="ALL">All ChemPulse Papers</option>';
+      } else {
+        sel.innerHTML = seriesNames.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('') +
+          (seriesNames.length > 1 ? '<option value="ALL">All Series Combined</option>' : '');
+        if (prev && (prev === 'ALL' || seriesNames.includes(prev))) sel.value = prev;
+        else sel.value = seriesNames[seriesNames.length - 1];
+      }
+      document.querySelectorAll('.marks-cat-btn').forEach(b => {
+        const act = b.dataset.marksCat === activeMarksCat;
+        b.className = act
+          ? 'marks-cat-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all'
+          : 'marks-cat-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-600 hover:text-zinc-900 transition-all';
+      });
+      const kicker = document.getElementById('marks-cat-kicker');
+      if (kicker) kicker.textContent = activeMarksCat === 'exams' ? 'Official Exam Series' : 'ChemPulse MCQ Series';
+    }
+
+    function renderStudentDashboard() {
+      if (!studentPayload) return;
+      const stu = studentPayload.student || {};
+      const cpItems = Array.isArray(studentPayload.papers) ? studentPayload.papers : [];
+      const exItems = Array.isArray(studentPayload.generalExams) ? studentPayload.generalExams : [];
+
+      document.getElementById('dash-brand-name').textContent = `${studentPayload.brandName || 'Chemistry Online Guru'} — Student Portal`;
+      document.getElementById('dash-student-meta').textContent = `${stu.name || ''} • ${stu.id || ''}${(stu.batches && stu.batches.length) ? ' • ' + stu.batches.join(' / ') : ''}`;
+      document.getElementById('dash-welcome-name').textContent = `Welcome, ${stu.name || stu.id}`;
+
+      const cpCntEl = document.getElementById('cat-count-cp');
+      const exCntEl = document.getElementById('cat-count-ex');
+      if (cpCntEl) cpCntEl.textContent = `(${cpItems.length})`;
+      if (exCntEl) exCntEl.textContent = `(${exItems.length})`;
+
+      if (cpItems.length === 0 && exItems.length > 0 && activeMarksCat === 'chempulse') {
+        activeMarksCat = 'exams';
+        activeTop20Cat = 'exams';
+      }
+
+      populateMarksSeriesSelect();
+      renderSelectedSeriesView();
+      const isDecPaid = Boolean(stu.currentMonthPaid || stu.dec2026Paid);
+      const lockBadge = document.getElementById('qr-tab-lock-badge');
+      if (lockBadge) lockBadge.classList.toggle('hidden', isDecPaid);
+      if (activeStuTab === 'stu-tab-top20') renderTop20Tab();
+      if (activeStuTab === 'stu-tab-receipts') renderStudentReceiptsTab();
+      if (activeStuTab === 'stu-tab-qr') renderStudentQrTab();
+    }
+
+    function renderSelectedSeriesView() {
+      if (!studentPayload) return;
+      const selectedSeries = document.getElementById('series-select').value;
+      const { items: allPapers, seriesStats } = getActiveStudentAssessments();
+      const filtered = selectedSeries === 'ALL' ? allPapers : allPapers.filter(p => p.series === selectedSeries);
+
+      // KPI 1: Series Rank
+      const st = seriesStats[selectedSeries];
+      if (selectedSeries !== 'ALL' && st) {
+        document.getElementById('kpi-series-rank').textContent = `#${st.rank}`;
+        document.getElementById('kpi-series-total').textContent = `out of ${st.totalParticipants} student${st.totalParticipants === 1 ? '' : 's'}`;
+      } else if (filtered.length > 0) {
+        const latest = filtered[filtered.length - 1];
+        document.getElementById('kpi-series-rank').textContent = `#${latest.rank}`;
+        document.getElementById('kpi-series-total').textContent = `Latest paper (of ${latest.totalSat})`;
+      } else {
+        document.getElementById('kpi-series-rank').textContent = '—';
+        document.getElementById('kpi-series-total').textContent = 'No papers yet';
+      }
+
+      // KPI 2: Latest Mark
+      if (filtered.length > 0) {
+        const latest = filtered[filtered.length - 1];
+        document.getElementById('kpi-latest-mark').textContent = `${latest.marks} / ${latest.maxMarks}`;
+        document.getElementById('kpi-latest-meta').textContent = `${latest.pct}% • Grade ${latest.grade} • ${latest.title}`;
+      } else {
+        document.getElementById('kpi-latest-mark').textContent = '—';
+        document.getElementById('kpi-latest-meta').textContent = 'No marks uploaded yet';
+      }
+
+      // KPI 3: Series Average
+      if (filtered.length > 0) {
+        const avg = Math.round((filtered.reduce((a, p) => a + Number(p.pct || 0), 0) / filtered.length) * 10) / 10;
+        document.getElementById('kpi-avg-pct').textContent = `${avg}%`;
+        document.getElementById('kpi-papers-sat').textContent = `${filtered.length} paper${filtered.length === 1 ? '' : 's'} completed`;
+      } else {
+        document.getElementById('kpi-avg-pct').textContent = '—';
+        document.getElementById('kpi-papers-sat').textContent = '0 papers completed';
+      }
+
+      // KPI 4: Personal Best
+      if (filtered.length > 0) {
+        const best = filtered.reduce((b, p) => (p.pct > b.pct ? p : b), filtered[0]);
+        document.getElementById('kpi-best-mark').textContent = `${best.marks} / ${best.maxMarks}`;
+        document.getElementById('kpi-best-paper').textContent = `${best.pct}% • ${best.title}`;
+      } else {
+        document.getElementById('kpi-best-mark').textContent = '—';
+        document.getElementById('kpi-best-paper').textContent = '—';
+      }
+
+      // Progress Line Chart
+      const ctx = document.getElementById('progress-line-chart').getContext('2d');
+      if (lineChartInstance) { lineChartInstance.destroy(); lineChartInstance = null; }
+      lineChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: filtered.map(p => p.title),
+          datasets: [
+            {
+              label: 'Your Score %',
+              data: filtered.map(p => p.pct),
+              borderColor: '#0f172a',
+              backgroundColor: 'rgba(15, 23, 42, 0.08)',
+              borderWidth: 2.5,
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              pointBackgroundColor: '#0f172a',
+              fill: true,
+              tension: 0.25
+            },
+            {
+              label: 'Class Avg %',
+              data: filtered.map(p => p.classAvgPct),
+              borderColor: '#94a3b8',
+              borderDash: [5, 5],
+              borderWidth: 2,
+              pointRadius: 3,
+              fill: false,
+              tension: 0.25
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { min: 0, max: 100, ticks: { callback: v => v + '%', color: '#52525b' }, grid: { color: 'rgba(24,24,27,0.06)' } },
+            x: { ticks: { color: '#52525b' }, grid: { display: false } }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (c) => `${c.dataset.label}: ${c.parsed.y}%`
+              }
+            }
+          }
+        }
+      });
+
+      // Paper-by-Paper History List (newest first)
+      document.getElementById('history-count-lbl').textContent = `${filtered.length} paper${filtered.length === 1 ? '' : 's'}`;
+      const listEl = document.getElementById('papers-history-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-zinc-500 text-center py-8">No ChemPulse MCQ marks recorded in this series yet.</p>';
+      } else {
+        listEl.innerHTML = filtered.slice().reverse().map(p => `
+          <div class="p-3.5 bg-zinc-50 border border-zinc-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-zinc-200 text-zinc-700">${escapeHtml(p.series)}</span>
+                <span class="text-[11px] text-zinc-500 font-medium">${escapeHtml(p.date || '')}</span>
+              </div>
+              <div class="font-bold text-sm text-zinc-900 mt-1">${escapeHtml(p.title)}</div>
+              <div class="text-[11px] text-zinc-500 mt-0.5">Class Average: <strong>${p.classAvgRaw}/${p.maxMarks} (${p.classAvgPct}%)</strong></div>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <div class="text-right">
+                <div class="font-mono font-extrabold text-sm text-zinc-900">${p.marks} / ${p.maxMarks}</div>
+                <div class="text-[11px] font-bold text-zinc-500">Rank #${p.rank} of ${p.totalSat}</div>
+              </div>
+              <span class="px-2.5 py-1.5 rounded-lg text-xs font-extrabold ${gradeBadgeCls(p.grade)}">${escapeHtml(p.grade)} (${p.pct}%)</span>
+            </div>
+          </div>
+        `).join('');
+      }
+      refreshIcons();
+    }
+
+    function saveSession() {
+      try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionAuth)); } catch (e) {}
+    }
+    function clearSession() {
+      sessionAuth = { studentId: '', pin: '' };
+      studentPayload = null;
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+    }
+
+    async function refreshMarksFromServer() {
+      if (!sessionAuth.studentId || !sessionAuth.pin) return;
+      try {
+        const res = await callChemPulseApi({ action: 'studentLogin', studentId: sessionAuth.studentId, pin: sessionAuth.pin });
+        if (res && res.ok && res.data) {
+          studentPayload = res.data;
+          renderStudentDashboard();
+          showToast('Marks refreshed!', 'success');
+        }
+      } catch (err) {
+        showToast('Could not refresh right now.', 'error');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      refreshIcons();
+
+      document.getElementById('btn-mode-first').addEventListener('click', () => setLoginMode('first'));
+      document.getElementById('btn-mode-pin').addEventListener('click', () => setLoginMode('pin'));
+      document.getElementById('series-select').addEventListener('change', renderSelectedSeriesView);
+    document.querySelectorAll('.marks-cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeMarksCat = btn.dataset.marksCat;
+        populateMarksSeriesSelect();
+        renderSelectedSeriesView();
+      });
+    });
+    document.querySelectorAll('.top20-cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTop20Cat = btn.dataset.top20Cat;
+        renderTop20Tab();
+      });
+    });
+    document.querySelectorAll('.top20-scope-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTop20Scope = btn.dataset.top20Scope;
+        renderSelectedExamTop20();
+      });
+    });
+      document.querySelectorAll('.stu-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchStuTab(btn.dataset.stuTab));
+      });
+      document.getElementById('top20-exam-select').addEventListener('change', renderSelectedExamTop20);
+      document.getElementById('student-receipts-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-dl-receipt-idx]');
+        if (!btn || !studentPayload || !Array.isArray(studentPayload.confirmedPayments)) return;
+        const item = studentPayload.confirmedPayments[Number(btn.dataset.dlReceiptIdx)];
+        if (item) downloadStudentReceiptPng(item);
+      });
+      document.querySelectorAll('.qr-theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedQrTheme = btn.dataset.qrTheme;
+          renderStudentQrTab();
+        });
+      });
+      document.getElementById('btn-download-student-qr').addEventListener('click', () => {
+        if (!currentQrPassBlob) { showToast('Generating QR pass, tap again.', 'info'); return; }
+        const url = URL.createObjectURL(currentQrPassBlob);
+        const a = document.createElement('a'); a.href = url; a.download = currentQrPassFilename || 'Student_QR_Pass.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('QR Pass PNG downloaded!', 'success');
+      });
+
+      document.getElementById('student-login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('login-error-box');
+        errEl.classList.add('hidden');
+        const btn = document.getElementById('btn-login-submit');
+        const sid = document.getElementById('login-index-input').value.trim().toUpperCase();
+        const phone = document.getElementById('login-phone-input').value.trim();
+        const pin = document.getElementById('login-pin-input').value.trim();
+        if (!sid) return;
+
+        btn.disabled = true;
+        try {
+          const payload = loginMode === 'first'
+            ? { action: 'studentLogin', studentId: sid, phone }
+            : { action: 'studentLogin', studentId: sid, pin };
+          const res = await callChemPulseApi(payload);
+
+          if (res && res.ok && res.requiresPinSetup) {
+            pendingSetup = { studentId: res.student.id, phone };
+            document.getElementById('setup-pin-welcome').textContent =
+              `Hi ${res.student.name} (${res.student.id})! Set a private 4–6 digit Secret PIN so nobody else can view your marks.`;
+            document.getElementById('setup-pin-1').value = '';
+            document.getElementById('setup-pin-2').value = '';
+            document.getElementById('setup-pin-error').classList.add('hidden');
+            showView('view-set-pin');
+            document.getElementById('setup-pin-1').focus();
+            return;
+          }
+
+          if (res && res.ok && res.data) {
+            sessionAuth = { studentId: sid, pin };
+            saveSession();
+            studentPayload = res.data;
+            showView('view-dashboard');
+            renderStudentDashboard();
+            return;
+          }
+
+          if (res && res.pinAlreadySet && loginMode === 'first') {
+            setLoginMode('pin');
+            errEl.textContent = res.error || 'Secret PIN is already set. Please sign in with your PIN.';
+            errEl.classList.remove('hidden');
+            document.getElementById('login-pin-input').focus();
+            return;
+          }
+
+          errEl.textContent = (res && res.error) || 'Could not sign in. Please check your details.';
+          errEl.classList.remove('hidden');
+        } catch (err) {
+          errEl.textContent = 'Connection error. Please check your internet and try again.';
+          errEl.classList.remove('hidden');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('first-pin-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('setup-pin-error');
+        errEl.classList.add('hidden');
+        const p1 = document.getElementById('setup-pin-1').value.trim();
+        const p2 = document.getElementById('setup-pin-2').value.trim();
+        if (!/^[0-9]{4,6}$/.test(p1)) {
+          errEl.textContent = 'PIN must be 4 to 6 numbers only.'; errEl.classList.remove('hidden'); return;
+        }
+        if (p1 !== p2) {
+          errEl.textContent = 'PINs do not match. Please re-enter.'; errEl.classList.remove('hidden'); return;
+        }
+
+        const btn = document.getElementById('btn-setup-pin-save');
+        btn.disabled = true;
+        try {
+          const res = await callChemPulseApi({
+            action: 'studentSetPin',
+            studentId: pendingSetup.studentId,
+            phone: pendingSetup.phone,
+            newPin: p1
+          });
+          if (res && res.ok && res.data) {
+            sessionAuth = { studentId: pendingSetup.studentId, pin: p1 };
+            saveSession();
+            studentPayload = res.data;
+            showView('view-dashboard');
+            renderStudentDashboard();
+            showToast('Secret PIN saved! Use this PIN next time.', 'success');
+          } else {
+            errEl.textContent = (res && res.error) || 'Could not save PIN.';
+            errEl.classList.remove('hidden');
+          }
+        } catch (err) {
+          errEl.textContent = 'Network error saving PIN. Please try again.';
+          errEl.classList.remove('hidden');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById('btn-setup-pin-back').addEventListener('click', () => showView('view-login'));
+      document.getElementById('btn-dash-refresh').addEventListener('click', refreshMarksFromServer);
+      document.getElementById('btn-sign-out').addEventListener('click', () => {
+        clearSession();
+        document.getElementById('login-pin-input').value = '';
+        setLoginMode('pin');
+        showView('view-login');
+      });
+
+      document.getElementById('btn-open-change-pin').addEventListener('click', () => {
+        document.getElementById('chg-old-pin').value = '';
+        document.getElementById('chg-new-pin-1').value = '';
+        document.getElementById('chg-new-pin-2').value = '';
+        document.getElementById('chg-pin-error').classList.add('hidden');
+        document.getElementById('change-pin-modal').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-change-pin').addEventListener('click', () => {
+        document.getElementById('change-pin-modal').classList.add('hidden');
+      });
+      document.getElementById('change-pin-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('chg-pin-error');
+        errEl.classList.add('hidden');
+        const oldPin = document.getElementById('chg-old-pin').value.trim();
+        const p1 = document.getElementById('chg-new-pin-1').value.trim();
+        const p2 = document.getElementById('chg-new-pin-2').value.trim();
+        if (!/^[0-9]{4,6}$/.test(p1)) { errEl.textContent = 'New PIN must be 4–6 digits.'; errEl.classList.remove('hidden'); return; }
+        if (p1 !== p2) { errEl.textContent = 'New PINs do not match.'; errEl.classList.remove('hidden'); return; }
+
+        const btn = document.getElementById('btn-chg-pin-submit');
+        btn.disabled = true;
+        try {
+          const res = await callChemPulseApi({
+            action: 'studentSetPin',
+            studentId: sessionAuth.studentId,
+            oldPin,
+            newPin: p1
+          });
+          if (res && res.ok) {
+            sessionAuth.pin = p1;
+            saveSession();
+            document.getElementById('change-pin-modal').classList.add('hidden');
+            showToast('Secret PIN updated!', 'success');
+          } else {
+            errEl.textContent = (res && res.error) || 'Could not update PIN.';
+            errEl.classList.remove('hidden');
+          }
+        } catch (err) {
+          errEl.textContent = 'Connection error. Please try again.';
+          errEl.classList.remove('hidden');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // Auto-restore tab session if student refreshed the page
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+        if (saved && saved.studentId && saved.pin) {
+          sessionAuth = saved;
+          callChemPulseApi({ action: 'studentLogin', studentId: saved.studentId, pin: saved.pin }).then(res => {
+            if (res && res.ok && res.data) {
+              studentPayload = res.data;
+              showView('view-dashboard');
+              renderStudentDashboard();
+            }
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    });
+  
+    // PWA Registration & Install App Banner (COG Student)
+    let deferredStuInstallPrompt = null;
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredStuInstallPrompt = e;
+      const bar = document.getElementById('student-pwa-install-bar');
+      if (bar) { bar.classList.remove('hidden'); bar.classList.add('flex'); }
+    });
+    const stuInstBtn = document.getElementById('btn-install-student-pwa');
+    if (stuInstBtn) {
+      stuInstBtn.addEventListener('click', async () => {
+        if (!deferredStuInstallPrompt) return;
+        deferredStuInstallPrompt.prompt();
+        await deferredStuInstallPrompt.userChoice;
+        deferredStuInstallPrompt = null;
+        const bar = document.getElementById('student-pwa-install-bar');
+        if (bar) { bar.classList.add('hidden'); bar.classList.remove('flex'); }
+      });
+    }
+    const stuDismissBtn = document.getElementById('btn-dismiss-student-pwa');
+    if (stuDismissBtn) {
+      stuDismissBtn.addEventListener('click', () => {
+        const bar = document.getElementById('student-pwa-install-bar');
+        if (bar) { bar.classList.add('hidden'); bar.classList.remove('flex'); }
+      });
+    }
+  </script>
+  <!-- Install App Floating Banner (shown when browser supports 1-tap PWA install) -->
+  <div id="student-pwa-install-bar" class="hidden fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:w-80 z-50 bg-slate-900 text-white border border-emerald-400/40 rounded-2xl p-3.5 shadow-2xl items-center justify-between gap-3">
+    <div class="min-w-0">
+      <div class="text-xs font-extrabold text-white">Install COG Student App</div>
+      <div class="text-[11px] text-slate-300">Open fullscreen from your home screen</div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" id="btn-install-student-pwa" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">Install</button>
+      <button type="button" id="btn-dismiss-student-pwa" class="px-2 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
+    </div>
+  </div>
+</body>
+</html>

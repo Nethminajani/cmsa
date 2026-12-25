@@ -1,0 +1,26 @@
+{
+  "id": "./sp.html",
+  "name": "Chemistry Online Guru \u2014 Student",
+  "short_name": "COG Student",
+  "description": "Student portal for ChemPulse & Exam Marks, Top 20, Receipts & QR Pass",
+  "start_url": "./sp.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f4f2",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icon-student-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-student-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
