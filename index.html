@@ -1272,8 +1272,15 @@
         </div>
 
         <form id="hw-create-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-slate-800">
-          <input type="text" id="hw-title-input" required placeholder="New homework title (e.g. Organic Tute #04 / Unit 3 Past Paper)..." class="sm:col-span-5 min-h-[40px] bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <select id="hw-batch-select" aria-label="Homework batch" class="sm:col-span-3 min-h-[40px] bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          <input type="text" id="hw-title-input" required placeholder="New homework title (e.g. Organic Tute #04 / Unit 3 Past Paper)..." class="sm:col-span-4 min-h-[40px] bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <select id="hw-batch-select" aria-label="Homework batch" class="sm:col-span-2 min-h-[40px] bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          <select id="hw-center-select" aria-label="Target center group" class="sm:col-span-2 min-h-[40px] bg-slate-950 border border-amber-500/50 text-amber-300 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="ALL">All Centers</option>
+            <option value="J,EMA">J &amp; EMA</option>
+            <option value="BN">BN Only</option>
+            <option value="J">J Only</option>
+            <option value="EMA">EMA Only</option>
+          </select>
           <input type="date" id="hw-date-input" required class="sm:col-span-2 min-h-[40px] bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           <button type="submit" class="sm:col-span-2 min-h-[40px] bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i> Create
@@ -4627,26 +4634,65 @@ function doPost(e) {
       return appData.homeworks;
     }
 
-    function getBatchHomeworks(classId = null) {
+    function parseHwClassScope(hwClassId) {
+      const raw = String(hwClassId || '');
+      const idx = raw.indexOf('::');
+      if (idx === -1) return { baseClassId: raw, centerCode: 'ALL', centers: [] };
+      const baseClassId = raw.slice(0, idx);
+      const centerCode = raw.slice(idx + 2).trim().toUpperCase();
+      if (!centerCode || centerCode === 'ALL') return { baseClassId, centerCode: 'ALL', centers: [] };
+      const centers = centerCode.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+      return { baseClassId, centerCode: centers.join(','), centers };
+    }
+
+    function formatHwCenterBadge(hwClassId) {
+      const { centers } = parseHwClassScope(hwClassId);
+      if (!centers.length) return 'All Centers';
+      return centers.join(' & ');
+    }
+
+    function homeworkMatchesStudent(hw, student) {
+      if (!hw || !student) return false;
+      const { baseClassId, centers } = parseHwClassScope(hw.classId);
+      if (!studentInClass(student, baseClassId)) return false;
+      if (!centers.length) return true;
+      const prefix = getStudentPrefix(student);
+      return centers.includes(prefix);
+    }
+
+    function homeworkMatchesActivePrefix(hw) {
+      const activeP = String(appData.activePrefix || 'ALL').toUpperCase();
+      if (!activeP || activeP === 'ALL') return true;
+      const { centers } = parseHwClassScope(hw && hw.classId);
+      if (!centers.length) return true;
+      return centers.includes(activeP);
+    }
+
+    function getBatchHomeworks(classId = null, student = null) {
       const targetCid = classId || appData.activeClassId;
+      const baseTargetCid = parseHwClassScope(targetCid).baseClassId;
       const all = ensureHomeworksArray();
-      const list = (!targetCid || targetCid === 'ALL')
-        ? all.slice()
-        : all.filter(h => h.classId === targetCid);
+      const list = all.filter(h => {
+        const scope = parseHwClassScope(h.classId);
+        if (baseTargetCid && baseTargetCid !== 'ALL' && scope.baseClassId !== baseTargetCid) return false;
+        if (student) return homeworkMatchesStudent(h, student);
+        return homeworkMatchesActivePrefix(h);
+      });
       return list.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     }
 
-    function getActiveHomeworkForBatch(classId = null) {
-      const list = getBatchHomeworks(classId);
+    function getActiveHomeworkForBatch(classId = null, student = null) {
+      const list = getBatchHomeworks(classId, student);
       if (list.length === 0) return null;
       const found = list.find(h => h.id === activeHomeworkId);
       if (found) return found;
-      activeHomeworkId = list[0].id;
+      if (!student) activeHomeworkId = list[0].id;
       return list[0];
     }
 
     function getStudentHwStreak(studentId, classId) {
-      const list = getBatchHomeworks(classId).slice(0, 5).reverse();
+      const student = appData.students.find(s => s.id === studentId) || null;
+      const list = getBatchHomeworks(classId, student).slice(0, 5).reverse();
       return list.map(hw => ({
         id: hw.id,
         title: hw.title,
@@ -4678,8 +4724,8 @@ function doPost(e) {
     function buildGateHomeworkStripHtml(student, overrideBatchId = null) {
       if (currentRole === 'manager') return '';
       const targetBid = getEffectiveBatchForStudent(student, overrideBatchId);
-      const batchHws = getBatchHomeworks(targetBid);
-      const activeHw = getActiveHomeworkForBatch(targetBid);
+      const batchHws = getBatchHomeworks(targetBid, student);
+      const activeHw = getActiveHomeworkForBatch(targetBid, student);
       const currStatus = (activeHw && activeHw.marks && activeHw.marks[student.id]) || '';
       const streakDots = buildHwStreakDotsHtml(student.id, targetBid);
 
@@ -4690,7 +4736,7 @@ function doPost(e) {
               <h4 class="text-xs font-extrabold text-white flex items-center gap-1.5">
                 <i data-lucide="book-open-check" class="w-4 h-4 text-emerald-400"></i> Homework Check
               </h4>
-              <p class="text-[11px] text-slate-400 mt-0.5">No homework created for this batch yet.</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">No homework assigned for this batch / center yet.</p>
             </div>
             <button type="button" data-open-hw-tab="1" class="min-h-[36px] bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-xl text-xs">+ Create Homework</button>
           </div>
@@ -4698,7 +4744,7 @@ function doPost(e) {
       }
 
       const optionsHtml = batchHws.map(h =>
-        `<option value="${escapeHtml(h.id)}" ${h.id === activeHw.id ? 'selected' : ''}>${escapeHtml(h.title)} (${escapeHtml(h.date || '')})</option>`
+        `<option value="${escapeHtml(h.id)}" ${h.id === activeHw.id ? 'selected' : ''}>${escapeHtml(h.title)} [${escapeHtml(formatHwCenterBadge(h.classId))}] (${escapeHtml(h.date || '')})</option>`
       ).join('');
 
       const waBtn = (currStatus === 'red' || currStatus === 'blue')
@@ -4769,8 +4815,10 @@ function doPost(e) {
       } else {
         const activeHw = getActiveHomeworkForBatch();
         activeSel.innerHTML = hws.map(h => {
-          const cls = getClassById(h.classId);
-          return `<option value="${escapeHtml(h.id)}" ${activeHw && h.id === activeHw.id ? 'selected' : ''}>${escapeHtml(h.title)} • ${escapeHtml(h.date || '')} (${escapeHtml(cls.name)})</option>`;
+          const scope = parseHwClassScope(h.classId);
+          const cls = getClassById(scope.baseClassId);
+          const ctrBadge = formatHwCenterBadge(h.classId);
+          return `<option value="${escapeHtml(h.id)}" ${activeHw && h.id === activeHw.id ? 'selected' : ''}>${escapeHtml(h.title)} • ${escapeHtml(h.date || '')} (${escapeHtml(cls.name)} • ${escapeHtml(ctrBadge)})</option>`;
         }).join('');
       }
 
@@ -4785,7 +4833,7 @@ function doPost(e) {
 
       const activeHw = getActiveHomeworkForBatch();
       const students = activeHw
-        ? appData.students.filter(s => studentInClass(s, activeHw.classId) && studentMatchesPrefix(s))
+        ? appData.students.filter(s => homeworkMatchesStudent(activeHw, s) && studentMatchesPrefix(s))
         : getFilteredStudents();
 
       let gCnt = 0, bCnt = 0, rCnt = 0, pCnt = 0;
@@ -4855,7 +4903,7 @@ function doPost(e) {
       } else {
         markListEl.classList.add('hidden');
         matrixEl.classList.remove('hidden');
-        const recentHws = (activeHw ? getBatchHomeworks(activeHw.classId) : hws).slice(0, 6);
+        const recentHws = (activeHw ? getBatchHomeworks(parseHwClassScope(activeHw.classId).baseClassId) : hws).slice(0, 6);
         if (recentHws.length === 0) {
           matrixEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-8">No homework history yet.</p>';
         } else {
@@ -4863,6 +4911,10 @@ function doPost(e) {
             <div class="text-[11px] text-slate-400 px-1">Showing last ${recentHws.length} homeworks — tap any color pill to cycle <strong>G → B → R</strong></div>
             ${filtered.map(s => {
               const pills = recentHws.map(hw => {
+                const ctrBadge = formatHwCenterBadge(hw.classId);
+                if (!homeworkMatchesStudent(hw, s)) {
+                  return `<div title="${escapeHtml(hw.title)} [${escapeHtml(ctrBadge)}] — Not assigned to this center" class="min-h-[42px] px-2 py-1 rounded-lg border border-slate-800/70 bg-slate-950/60 text-slate-600 text-center flex flex-col items-center justify-center opacity-55"><span class="text-[9px] truncate max-w-[70px]">${escapeHtml(hw.title.slice(0, 10))}</span><span class="text-[10px] font-bold leading-none mt-0.5">N/A</span></div>`;
+                }
                 const st = (hw.marks && hw.marks[s.id]) || '';
                 const nextSt = st === 'green' ? 'blue' : st === 'blue' ? 'red' : 'green';
                 const pCls = st === 'green' ? 'bg-emerald-600 text-white border-emerald-500'
@@ -4870,7 +4922,7 @@ function doPost(e) {
                   : st === 'red' ? 'bg-rose-600 text-white border-rose-500'
                   : 'bg-slate-900 text-slate-400 border-slate-700';
                 const shortLbl = st === 'green' ? 'G' : st === 'blue' ? 'B' : st === 'red' ? 'R' : '—';
-                return `<button type="button" data-hw-matrix-id="${escapeHtml(hw.id)}" data-hw-matrix-student="${escapeHtml(s.id)}" data-hw-matrix-next="${nextSt}" title="${escapeHtml(hw.title)} (${escapeHtml(hw.date)})" class="min-h-[42px] px-2 py-1 rounded-lg border text-center flex flex-col items-center justify-center ${pCls}"><span class="text-[9px] truncate max-w-[70px] opacity-85">${escapeHtml(hw.title.slice(0, 10))}</span><span class="text-xs font-black leading-none mt-0.5">${shortLbl}</span></button>`;
+                return `<button type="button" data-hw-matrix-id="${escapeHtml(hw.id)}" data-hw-matrix-student="${escapeHtml(s.id)}" data-hw-matrix-next="${nextSt}" title="${escapeHtml(hw.title)} [${escapeHtml(ctrBadge)}] (${escapeHtml(hw.date)})" class="min-h-[42px] px-2 py-1 rounded-lg border text-center flex flex-col items-center justify-center ${pCls}"><span class="text-[9px] truncate max-w-[70px] opacity-85">${escapeHtml(hw.title.slice(0, 10))}</span><span class="text-xs font-black leading-none mt-0.5">${shortLbl}</span></button>`;
               }).join('');
               return `
                 <div class="p-3 bg-slate-950 border border-slate-800 rounded-xl flex flex-col lg:flex-row lg:items-center justify-between gap-2">
@@ -4886,13 +4938,14 @@ function doPost(e) {
         }
       }
 
-      const scopeStudents = activeHw ? appData.students.filter(s => studentInClass(s, activeHw.classId) && studentMatchesPrefix(s)) : getFilteredStudents();
-      const scopeHws = activeHw ? getBatchHomeworks(activeHw.classId) : hws;
+      const scopeStudents = activeHw ? appData.students.filter(s => homeworkMatchesStudent(activeHw, s) && studentMatchesPrefix(s)) : getFilteredStudents();
+      const scopeHws = activeHw ? getBatchHomeworks(parseHwClassScope(activeHw.classId).baseClassId) : hws;
       const redWatch = [];
       const allGreen = [];
       scopeStudents.forEach(s => {
         let g = 0, b = 0, r = 0;
         scopeHws.forEach(hw => {
+          if (!homeworkMatchesStudent(hw, s)) return;
           const st = hw.marks && hw.marks[s.id];
           if (st === 'green') g++; else if (st === 'blue') b++; else if (st === 'red') r++;
         });
@@ -4935,11 +4988,11 @@ function doPost(e) {
       const hws = getBatchHomeworks();
       if (hws.length === 0) { showToast('No homeworks to export yet.', 'warn'); return; }
       const students = getFilteredStudents();
-      const header = ['Index', 'Name', 'Batch', ...hws.map(h => `${h.title} (${h.date || ''})`)];
+      const header = ['Index', 'Name', 'Batch', ...hws.map(h => `${h.title} [${formatHwCenterBadge(h.classId)}] (${h.date || ''})`)];
       const rows = [header];
       students.forEach(s => {
         const cls = getClassById(s.classId);
-        rows.push([s.id, s.name, cls.name, ...hws.map(h => ((h.marks && h.marks[s.id]) || 'unchecked').toUpperCase())]);
+        rows.push([s.id, s.name, cls.name, ...hws.map(h => !homeworkMatchesStudent(h, s) ? 'N/A' : ((h.marks && h.marks[s.id]) || 'unchecked').toUpperCase())]);
       });
       const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -7316,17 +7369,20 @@ function doPost(e) {
         e.preventDefault();
         if (currentRole === 'manager') return;
         const title = document.getElementById('hw-title-input').value.trim();
-        const classId = document.getElementById('hw-batch-select').value;
+        const baseClassId = document.getElementById('hw-batch-select').value;
+        const centerCode = (document.getElementById('hw-center-select')?.value || 'ALL').trim().toUpperCase();
         const date = document.getElementById('hw-date-input').value || getTodayISO();
-        if (!title || !classId) return;
+        if (!title || !baseClassId) return;
+        const classId = (centerCode && centerCode !== 'ALL') ? `${baseClassId}::${centerCode}` : baseClassId;
         const newHw = { id: 'hw_' + Date.now(), classId, title, date, marks: {} };
         ensureHomeworksArray().unshift(newHw);
         activeHomeworkId = newHw.id;
         document.getElementById('hw-title-input').value = '';
-        const logText = `[${roleLabel()}] Created homework "${title}" (${date})`;
+        const ctrLbl = formatHwCenterBadge(classId);
+        const logText = `[${roleLabel()}] Created homework "${title}" [${ctrLbl}] (${date})`;
         addLog('attendance', logText);
         saveData();
-        showToast(`Created homework: ${title}`, 'success');
+        showToast(`Created homework: ${title} (${ctrLbl})`, 'success');
         renderAll();
         cloudPost({ action: 'upsertHomework', homework: newHw, logText }, true);
       });
@@ -7347,7 +7403,7 @@ function doPost(e) {
         if (currentRole === 'manager') return;
         const hw = getActiveHomeworkForBatch();
         if (!hw) { showToast('Create or select a homework first.', 'warn'); return; }
-        const unchecked = appData.students.filter(s => studentInClass(s, hw.classId) && studentMatchesPrefix(s) && !(hw.marks && hw.marks[s.id]));
+        const unchecked = appData.students.filter(s => homeworkMatchesStudent(hw, s) && studentMatchesPrefix(s) && !(hw.marks && hw.marks[s.id]));
         if (unchecked.length === 0) { showToast('Every student is already marked!', 'info'); return; }
         askConfirm('Mark Unchecked as Red?', `Mark ${unchecked.length} unchecked student(s) as RED (Not Done) for "${hw.title}"?`, () => {
           if (!hw.marks) hw.marks = {};
