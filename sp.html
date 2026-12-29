@@ -39,6 +39,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="COG Student" />
   <link rel="apple-touch-icon" href="./icon-student-192.png" />
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 </head>
 <body class="min-h-full bg-[#f4f4f2] text-zinc-900 flex flex-col overflow-x-hidden">
 
@@ -56,7 +57,7 @@
         </div>
         <div>
           <h1 class="text-xl font-extrabold text-zinc-900">Student Portal</h1>
-          <p class="text-xs text-zinc-500 mt-0.5">Chemistry Online Guru • ChemPulse Marks, Receipts &amp; QR Pass</p>
+          <p class="text-xs text-zinc-500 mt-0.5">Chemistry Online Guru • Marks, Exams, Receipts &amp; QR Pass</p>
         </div>
       </div>
 
@@ -145,6 +146,7 @@
         </div>
 
         <div class="flex items-center gap-1.5">
+          <span id="push-enabled-pill" class="hidden min-h-[32px] px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold items-center gap-1"><i data-lucide="bell-ring" class="w-3 h-3"></i> Alerts On</span>
           <button type="button" id="btn-dash-refresh" class="min-h-[36px] px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-zinc-700 text-xs font-bold flex items-center gap-1.5">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Refresh</span>
           </button>
@@ -159,10 +161,40 @@
     </header>
 
     <main class="max-w-5xl w-full mx-auto px-4 py-5 space-y-5 flex-1">
-      <!-- 4-Tab Student Navigation -->
-      <nav class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-white border border-zinc-200 p-1.5 rounded-2xl shadow-sm">
+      <!-- Homework Red/Partial Alert Banner -->
+      <div id="stu-hw-alert-banner" class="hidden rounded-2xl p-3.5 sm:p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm">
+        <div class="flex items-start gap-2.5 min-w-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 mt-0.5" id="stu-hw-alert-icon"></i>
+          <div class="min-w-0">
+            <p class="text-xs sm:text-sm font-extrabold" id="stu-hw-alert-title">Homework Alert</p>
+            <p class="text-[11px] sm:text-xs opacity-90 mt-0.5" id="stu-hw-alert-desc"></p>
+          </div>
+        </div>
+        <button type="button" id="btn-banner-view-hw" class="shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/90 hover:bg-white text-zinc-900 shadow-sm">View Homework →</button>
+      </div>
+
+      <!-- OneSignal Push Notification Opt-In Bar -->
+      <div id="stu-push-optin-bar" class="hidden bg-slate-900 text-white rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center shrink-0">
+            <i data-lucide="bell-ring" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs font-extrabold">Enable Homework &amp; Marks Alerts</p>
+            <p class="text-[11px] text-slate-300">Get instant lock-screen notifications when homework is marked or exam marks drop.</p>
+          </div>
+        </div>
+        <button type="button" id="btn-enable-push" class="shrink-0 min-h-[36px] px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold">Enable Alerts</button>
+      </div>
+
+      <!-- 5-Tab Student Navigation -->
+      <nav class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 bg-white border border-zinc-200 p-1.5 rounded-2xl shadow-sm">
         <button type="button" data-stu-tab="stu-tab-marks" class="stu-tab-btn min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white flex items-center justify-center gap-1.5 transition-all">
           <i data-lucide="trending-up" class="w-4 h-4"></i> <span>My Marks</span>
+        </button>
+        <button type="button" data-stu-tab="stu-tab-homework" class="stu-tab-btn min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold text-zinc-600 hover:bg-zinc-100 flex items-center justify-center gap-1.5 transition-all">
+          <i data-lucide="book-open-check" class="w-4 h-4"></i> <span>Homework</span>
+          <span id="hw-tab-red-badge" class="hidden text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-rose-600 text-white">0</span>
         </button>
         <button type="button" data-stu-tab="stu-tab-top20" class="stu-tab-btn min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold text-zinc-600 hover:bg-zinc-100 flex items-center justify-center gap-1.5 transition-all">
           <i data-lucide="trophy" class="w-4 h-4"></i> <span>Top 20</span>
@@ -170,7 +202,7 @@
         <button type="button" data-stu-tab="stu-tab-receipts" class="stu-tab-btn min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold text-zinc-600 hover:bg-zinc-100 flex items-center justify-center gap-1.5 transition-all">
           <i data-lucide="file-badge-2" class="w-4 h-4"></i> <span>Receipts</span>
         </button>
-        <button type="button" data-stu-tab="stu-tab-qr" class="stu-tab-btn min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold text-zinc-600 hover:bg-zinc-100 flex items-center justify-center gap-1.5 transition-all">
+        <button type="button" data-stu-tab="stu-tab-qr" class="stu-tab-btn min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold text-zinc-600 hover:bg-zinc-100 flex items-center justify-center gap-1.5 transition-all col-span-2 sm:col-span-1">
           <i data-lucide="qr-code" class="w-4 h-4"></i> <span>My QR Pass</span>
           <span id="qr-tab-lock-badge" class="hidden text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">LOCKED</span>
         </button>
@@ -204,7 +236,7 @@
           <p class="text-[11px] font-semibold text-zinc-500 mt-0.5" id="kpi-series-total">Select a series</p>
         </div>
         <div class="bg-white border border-zinc-200 rounded-2xl p-4 shadow-sm">
-          <p class="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Latest MCQ Mark</p>
+          <p class="text-[10px] font-bold text-zinc-500 uppercase tracking-wider" id="kpi-latest-label">Latest MCQ Mark</p>
           <p class="text-2xl font-extrabold text-emerald-700 mt-1" id="kpi-latest-mark">—</p>
           <p class="text-[11px] font-semibold text-zinc-500 mt-0.5 truncate" id="kpi-latest-meta">—</p>
         </div>
@@ -225,9 +257,9 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="font-bold text-zinc-900 text-sm flex items-center gap-2">
-              <i data-lucide="trending-up" class="w-4 h-4 text-slate-900"></i> MCQ Progress Over Time
+              <i data-lucide="trending-up" class="w-4 h-4 text-slate-900"></i> <span id="progress-chart-title">MCQ Progress Over Time</span>
             </h3>
-            <p class="text-[11px] text-zinc-500">Your percentage score vs. Class Average across past ChemPulse papers</p>
+            <p class="text-[11px] text-zinc-500" id="progress-chart-subtitle">Your percentage score vs. Class Average across past ChemPulse MCQ papers</p>
           </div>
           <div class="flex items-center gap-3 text-[11px] font-semibold text-zinc-600">
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-900 inline-block"></span> Your Score %</span>
@@ -243,12 +275,43 @@
       <div class="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm">
         <div class="flex items-center justify-between gap-2">
           <h3 class="font-bold text-zinc-900 text-sm flex items-center gap-2">
-            <i data-lucide="list-checks" class="w-4 h-4 text-emerald-700"></i> Past Paper Results
+            <i data-lucide="list-checks" class="w-4 h-4 text-emerald-700"></i> <span id="history-section-title">Past MCQ Paper Results</span>
           </h3>
           <span class="text-[11px] font-semibold text-zinc-500" id="history-count-lbl">0 papers</span>
         </div>
         <div id="papers-history-list" class="space-y-2"></div>
       </div>
+      </section>
+
+      <!-- TAB: MY HOMEWORK -->
+      <section id="stu-tab-homework" class="stu-tab-panel hidden space-y-4">
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-white border border-zinc-200 rounded-2xl p-3.5 shadow-sm">
+            <p class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">Done Great</p>
+            <p class="text-2xl font-extrabold text-emerald-700 mt-1" id="stu-hw-kpi-green">0</p>
+          </div>
+          <div class="bg-white border border-zinc-200 rounded-2xl p-3.5 shadow-sm">
+            <p class="text-[10px] font-bold text-sky-700 uppercase tracking-wider">Partial</p>
+            <p class="text-2xl font-extrabold text-sky-700 mt-1" id="stu-hw-kpi-blue">0</p>
+          </div>
+          <div class="bg-white border border-zinc-200 rounded-2xl p-3.5 shadow-sm">
+            <p class="text-[10px] font-bold text-rose-700 uppercase tracking-wider">Not Done</p>
+            <p class="text-2xl font-extrabold text-rose-700 mt-1" id="stu-hw-kpi-red">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-zinc-900 flex items-center gap-2">
+                <i data-lucide="book-open-check" class="w-5 h-5 text-emerald-600"></i> My Homework Record
+              </h2>
+              <p class="text-[11px] text-zinc-500 mt-0.5">All homework assigned to your batch &amp; center.</p>
+            </div>
+            <span class="text-xs font-bold text-zinc-500" id="stu-hw-total-lbl">0 homeworks</span>
+          </div>
+          <div id="stu-hw-list" class="space-y-2"></div>
+        </div>
       </section>
 
       <!-- TAB 2: TOP 20 LEADERBOARD PER EXAM -->
@@ -584,6 +647,7 @@
           ? 'stu-tab-btn min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white flex items-center justify-center gap-1.5 transition-all'
           : 'stu-tab-btn min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold text-zinc-600 hover:bg-zinc-100 flex items-center justify-center gap-1.5 transition-all';
       });
+      if (tabId === 'stu-tab-homework') renderStudentHomeworkTab();
       if (tabId === 'stu-tab-top20') renderTop20Tab();
       if (tabId === 'stu-tab-receipts') renderStudentReceiptsTab();
       if (tabId === 'stu-tab-qr') renderStudentQrTab();
@@ -1060,8 +1124,135 @@
           ? 'marks-cat-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition-all'
           : 'marks-cat-btn px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-600 hover:text-zinc-900 transition-all';
       });
+      const isEx = (activeMarksCat === 'exams');
       const kicker = document.getElementById('marks-cat-kicker');
-      if (kicker) kicker.textContent = activeMarksCat === 'exams' ? 'Official Exam Series' : 'ChemPulse MCQ Series';
+      if (kicker) kicker.textContent = isEx ? 'Full Paper Exam Series' : 'ChemPulse MCQ Series';
+      const latestLbl = document.getElementById('kpi-latest-label');
+      if (latestLbl) latestLbl.textContent = isEx ? 'Latest Exam Mark' : 'Latest MCQ Mark';
+      const chartTitle = document.getElementById('progress-chart-title');
+      if (chartTitle) chartTitle.textContent = isEx ? 'Exam Progress Over Time' : 'MCQ Progress Over Time';
+      const chartSub = document.getElementById('progress-chart-subtitle');
+      if (chartSub) chartSub.textContent = isEx
+        ? 'Your percentage score vs. Class Average across past Full Exam papers'
+        : 'Your percentage score vs. Class Average across past ChemPulse MCQ papers';
+      const histTitle = document.getElementById('history-section-title');
+      if (histTitle) histTitle.textContent = isEx ? 'Past Exam Results' : 'Past MCQ Paper Results';
+    }
+
+    let oneSignalInitialized = false;
+
+    function renderStudentHomeworkTab() {
+      if (!studentPayload) return;
+      const hws = Array.isArray(studentPayload.homeworks) ? studentPayload.homeworks : [];
+      let g = 0, b = 0, r = 0;
+      const redItems = [];
+      const blueItems = [];
+      hws.forEach(h => {
+        if (h.status === 'green') g++;
+        else if (h.status === 'blue') { b++; blueItems.push(h); }
+        else if (h.status === 'red') { r++; redItems.push(h); }
+      });
+
+      const gEl = document.getElementById('stu-hw-kpi-green');
+      const bEl = document.getElementById('stu-hw-kpi-blue');
+      const rEl = document.getElementById('stu-hw-kpi-red');
+      if (gEl) gEl.textContent = g;
+      if (bEl) bEl.textContent = b;
+      if (rEl) rEl.textContent = r;
+      const totEl = document.getElementById('stu-hw-total-lbl');
+      if (totEl) totEl.textContent = `${hws.length} homework${hws.length === 1 ? '' : 's'}`;
+
+      const badge = document.getElementById('hw-tab-red-badge');
+      if (badge) {
+        badge.textContent = String(r);
+        badge.classList.toggle('hidden', r === 0);
+      }
+
+      const banner = document.getElementById('stu-hw-alert-banner');
+      if (banner) {
+        if (redItems.length > 0) {
+          banner.className = 'rounded-2xl p-3.5 sm:p-4 border bg-rose-50 border-rose-200 text-rose-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm';
+          document.getElementById('stu-hw-alert-title').textContent = `Homework Alert: ${redItems.length} Not Done (Red)`;
+          document.getElementById('stu-hw-alert-desc').textContent = `Latest missed: "${redItems[0].title}" (${redItems[0].date || 'Recent'}) — please complete before the next class.`;
+        } else if (blueItems.length > 0 && hws[0] && hws[0].status === 'blue') {
+          banner.className = 'rounded-2xl p-3.5 sm:p-4 border bg-sky-50 border-sky-200 text-sky-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-sm';
+          document.getElementById('stu-hw-alert-title').textContent = 'Homework Partially Completed';
+          document.getElementById('stu-hw-alert-desc').textContent = `"${blueItems[0].title}" was marked Partial (Blue) — finish the remaining questions before next class.`;
+        } else {
+          banner.className = 'hidden';
+        }
+      }
+
+      const listEl = document.getElementById('stu-hw-list');
+      if (!listEl) return;
+      if (hws.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-zinc-500 text-center py-8">No homework assignments recorded for your batch yet.</p>';
+      } else {
+        listEl.innerHTML = hws.map(h => {
+          const st = h.status || '';
+          const pill = st === 'green'
+            ? '<span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">● Done Great</span>'
+            : st === 'blue'
+              ? '<span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-sky-100 text-sky-800 border border-sky-200">● Partial</span>'
+              : st === 'red'
+                ? '<span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-200">● Not Done</span>'
+                : '<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-100 text-zinc-600 border border-zinc-200">Pending</span>';
+          return `
+            <div class="p-3.5 bg-zinc-50 border border-zinc-200 rounded-xl flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="font-bold text-xs sm:text-sm text-zinc-900 truncate">${escapeHtml(h.title)}</p>
+                <p class="text-[11px] text-zinc-500 mt-0.5">${escapeHtml(h.date || '')}${h.centerLabel ? ' • ' + escapeHtml(h.centerLabel) : ''}</p>
+              </div>
+              <div class="shrink-0">${pill}</div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function updatePushOptInUI(isSubscribed) {
+      const bar = document.getElementById('stu-push-optin-bar');
+      const pill = document.getElementById('push-enabled-pill');
+      if (bar) bar.classList.toggle('hidden', isSubscribed);
+      if (pill) {
+        pill.classList.toggle('hidden', !isSubscribed);
+        if (isSubscribed) pill.classList.add('inline-flex');
+      }
+    }
+
+    function initStudentPushNotifications() {
+      const appId = studentPayload && studentPayload.oneSignalAppId;
+      const stu = studentPayload && studentPayload.student;
+      if (!appId || !stu || !stu.id) return;
+      if (!('Notification' in window)) return;
+
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      window.OneSignalDeferred.push(async function(OneSignal) {
+        try {
+          if (!oneSignalInitialized) {
+            await OneSignal.init({
+              appId: appId,
+              serviceWorkerParam: { scope: '/cmsa/' },
+              serviceWorkerPath: 'cmsa/OneSignalSDKWorker.js',
+              notifyButton: { enable: false }
+            });
+            oneSignalInitialized = true;
+          }
+          await OneSignal.login(String(stu.id).trim().toUpperCase());
+          const tags = {};
+          if (stu.prefix) tags.center = String(stu.prefix).toUpperCase();
+          if (stu.classIds && stu.classIds[0]) tags.batch = String(stu.classIds[0]);
+          if (Object.keys(tags).length) await OneSignal.User.addTags(tags);
+
+          const granted = (Notification.permission === 'granted') && Boolean(OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn);
+          updatePushOptInUI(granted);
+          OneSignal.Notifications.addEventListener('permissionChange', (perm) => {
+            updatePushOptInUI(Boolean(perm));
+          });
+        } catch (err) {
+          console.warn('OneSignal init skipped:', err);
+        }
+      });
     }
 
     function renderStudentDashboard() {
@@ -1086,6 +1277,8 @@
 
       populateMarksSeriesSelect();
       renderSelectedSeriesView();
+      renderStudentHomeworkTab();
+      initStudentPushNotifications();
       const isDecPaid = Boolean(stu.currentMonthPaid || stu.dec2026Paid);
       const lockBadge = document.getElementById('qr-tab-lock-badge');
       if (lockBadge) lockBadge.classList.toggle('hidden', isDecPaid);
@@ -1198,7 +1391,9 @@
       document.getElementById('history-count-lbl').textContent = `${filtered.length} paper${filtered.length === 1 ? '' : 's'}`;
       const listEl = document.getElementById('papers-history-list');
       if (filtered.length === 0) {
-        listEl.innerHTML = '<p class="text-xs text-zinc-500 text-center py-8">No ChemPulse MCQ marks recorded in this series yet.</p>';
+        listEl.innerHTML = activeMarksCat === 'exams'
+          ? '<p class="text-xs text-zinc-500 text-center py-8">No Exam marks recorded in this series yet.</p>'
+          : '<p class="text-xs text-zinc-500 text-center py-8">No ChemPulse MCQ marks recorded in this series yet.</p>';
       } else {
         listEl.innerHTML = filtered.slice().reverse().map(p => `
           <div class="p-3.5 bg-zinc-50 border border-zinc-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -1394,6 +1589,23 @@
       });
 
       document.getElementById('btn-setup-pin-back').addEventListener('click', () => showView('view-login'));
+      document.getElementById('btn-banner-view-hw')?.addEventListener('click', () => {
+        switchStuTab('stu-tab-homework');
+      });
+      document.getElementById('btn-enable-push')?.addEventListener('click', () => {
+        window.OneSignalDeferred = window.OneSignalDeferred || [];
+        window.OneSignalDeferred.push(async function(OneSignal) {
+          try {
+            await OneSignal.Notifications.requestPermission();
+            const granted = (Notification.permission === 'granted');
+            updatePushOptInUI(granted);
+            if (granted) showToast('Push alerts enabled! You will be notified for Homework & Marks.', 'success');
+            else showToast('Please allow notifications in browser settings to receive alerts.', 'warn');
+          } catch (e) {
+            showToast('Notifications not supported in this browser.', 'warn');
+          }
+        });
+      });
       document.getElementById('btn-dash-refresh').addEventListener('click', refreshMarksFromServer);
       document.getElementById('btn-sign-out').addEventListener('click', () => {
         clearSession();
