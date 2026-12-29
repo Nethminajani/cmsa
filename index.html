@@ -1710,6 +1710,61 @@
         </form>
       </div>
 
+      <!-- Push Notifications (OneSignal) Panel -->
+      <div id="push-config-panel" class="bg-gradient-to-br from-indigo-950/70 via-slate-900 to-slate-900 border border-indigo-500/30 p-4 sm:p-5 rounded-2xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-extrabold text-white text-sm sm:text-base flex items-center gap-2">
+              <i data-lucide="bell-ring" class="w-5 h-5 text-amber-400"></i> Student Lock-Screen Push Notifications (OneSignal)
+            </h2>
+            <p class="text-xs text-slate-300 mt-0.5">Once connected, marking a student <strong class="text-rose-400">Red (Not Done)</strong> in Homework automatically alerts their phone — plus you can broadcast class notices below.</p>
+          </div>
+          <span id="push-status-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-xl border bg-slate-800 border-slate-700 text-slate-300">Not Configured</span>
+        </div>
+
+        <form id="push-keys-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div class="sm:col-span-5">
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">OneSignal App ID</label>
+            <input type="text" id="push-appid-input" placeholder="e.g. 1234abcd-5678-..." class="w-full min-h-[40px] bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="sm:col-span-5">
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">OneSignal REST API Key (Saved securely in Google Sheet only)</label>
+            <input type="password" id="push-restkey-input" placeholder="Paste REST API Key (leave blank to keep saved key)" class="w-full min-h-[40px] bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="sm:col-span-2 flex items-end">
+            <button type="submit" class="w-full min-h-[40px] bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i> Save Keys
+            </button>
+          </div>
+        </form>
+
+        <form id="push-broadcast-form" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-3 border-t border-slate-800">
+          <div class="sm:col-span-4">
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Announcement Title</label>
+            <input type="text" id="push-msg-title" required placeholder="e.g. New Exam Marks Released!" class="w-full min-h-[40px] bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Message</label>
+            <input type="text" id="push-msg-body" required placeholder="e.g. Open the Student App to check your rank & marks." class="w-full min-h-[40px] bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Target Center</label>
+            <select id="push-target-center" class="w-full min-h-[40px] bg-slate-950 border border-slate-700 text-white rounded-xl px-2.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="ALL">All Students</option>
+              <option value="J,EMA">J &amp; EMA</option>
+              <option value="BN">BN Only</option>
+              <option value="J">J Only</option>
+              <option value="EMA">EMA Only</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2 flex items-end">
+            <button type="submit" id="btn-send-push-now" class="w-full min-h-[40px] bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold px-3 py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i> Send Push
+            </button>
+          </div>
+        </form>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="lg:col-span-4 bg-slate-900 border border-slate-800 p-4 sm:p-5 rounded-2xl h-fit space-y-4">
           <div class="flex items-center justify-between">
@@ -2264,6 +2319,8 @@ function doGet(e) {
       brandLogo: settings.brandLogo || '',
       waReminderTemplate: settings.waReminderTemplate || '',
       waReceiptTemplate: settings.waReceiptTemplate || '',
+      oneSignalAppId: (role === 'manager' ? '' : (settings.oneSignalAppId || '')),
+      oneSignalConfigured: (role === 'manager' ? false : Boolean(settings.oneSignalAppId && settings.oneSignalRestKey)),
       classes: classes,
       students: students,
       homeworks: homeworks,
@@ -2464,8 +2521,22 @@ function getChemPulseReadSnapshot_(ss) {
     }
   });
 
+  const hwSh = getOrCreateSheet(ss, 'Homework', HW_HEADERS);
+  const hwMap = {};
+  hwSh.getDataRange().getDisplayValues().slice(1).forEach(r => {
+    const hid = r[1];
+    if (!hid) return;
+    if (!hwMap[hid]) {
+      hwMap[hid] = { id: hid, classId: r[2] || '', title: r[3] || 'Homework', date: r[4] || '', marks: {} };
+    }
+    if (r[5] && r[5] !== '__META__' && r[6]) {
+      hwMap[hid].marks[String(r[5]).trim().toUpperCase()] = String(r[6]).trim().toLowerCase();
+    }
+  });
+
   const snap = {
     brandName: settings.brandName || 'Chemistry Online Guru',
+    oneSignalAppId: settings.oneSignalAppId || '',
     currentYM: currentYM,
     clsMap: clsMap,
     students: students,
@@ -2473,7 +2544,8 @@ function getChemPulseReadSnapshot_(ss) {
     confirmedPayments: confirmedPayments,
     auth: auth,
     papers: Object.keys(cpMap).map(k => cpMap[k]).sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))),
-    exams: Object.keys(examMap).map(k => examMap[k]).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
+    exams: Object.keys(examMap).map(k => examMap[k]).sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))),
+    homeworks: Object.keys(hwMap).map(k => hwMap[k]).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
   };
   try {
     putChunkedCache_(CP_CACHE_KEY, JSON.stringify(snap), 90);
@@ -2587,26 +2659,109 @@ function computeAssessmentBlock_(rawList, snap, stu) {
   return { items: studentItems, leaderboards: leaderboards, seriesStats: seriesStats };
 }
 
+function parseHwClassScope_(hwClassId) {
+  const raw = String(hwClassId || '');
+  const idx = raw.indexOf('::');
+  if (idx === -1) return { baseClassId: raw, centers: [], label: 'All Centers' };
+  const baseClassId = raw.slice(0, idx);
+  const code = raw.slice(idx + 2).trim().toUpperCase();
+  if (!code || code === 'ALL') return { baseClassId: baseClassId, centers: [], label: 'All Centers' };
+  const centers = code.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+  return { baseClassId: baseClassId, centers: centers, label: centers.join(' & ') };
+}
+
+function sendOneSignalPush_(ss, opts) {
+  try {
+    const sh = getOrCreateSheet(ss, 'Settings', ['Key', 'Value']);
+    const cfg = {};
+    sh.getDataRange().getDisplayValues().slice(1).forEach(r => { if (r[0]) cfg[r[0]] = r[1]; });
+    const appId = String(cfg.oneSignalAppId || '').trim();
+    const restKey = String(cfg.oneSignalRestKey || '').trim();
+    if (!appId || !restKey) return { ok: false, skipped: true };
+
+    const payload = {
+      app_id: appId,
+      target_channel: 'push',
+      headings: { en: String(opts.title || 'Chemistry Online Guru') },
+      contents: { en: String(opts.message || '') },
+      url: 'https://nethminajani.github.io/cmsa/sp.html'
+    };
+
+    if (opts.studentIds && opts.studentIds.length > 0) {
+      const cleanIds = opts.studentIds.map(s => String(s || '').trim().toUpperCase()).filter(Boolean);
+      if (!cleanIds.length) return { ok: false, skipped: true };
+      payload.include_aliases = { external_id: cleanIds };
+    } else if (opts.centers && opts.centers.length > 0) {
+      const filters = [];
+      opts.centers.forEach((c, idx) => {
+        if (idx > 0) filters.push({ operator: 'OR' });
+        filters.push({ field: 'tag', key: 'center', relation: '=', value: String(c).toUpperCase() });
+      });
+      payload.filters = filters;
+    } else {
+      payload.included_segments = ['Subscribed Users'];
+    }
+
+    const res = UrlFetchApp.fetch('https://api.onesignal.com/notifications', {
+      method: 'post',
+      contentType: 'application/json; charset=utf-8',
+      headers: { Authorization: 'Key ' + restKey },
+      payload: JSON.stringify(payload),
+      muteHttpExceptions: true
+    });
+    const code = res.getResponseCode();
+    let parsed = {};
+    try { parsed = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+    return { ok: code >= 200 && code < 300, code: code, id: parsed.id || '', errors: parsed.errors || null };
+  } catch (err) {
+    return { ok: false, error: String(err) };
+  }
+}
+
 function buildStudentChemPulsePayloadFromSnap_(snap, stu) {
   const sid = stu.id;
+  const sidUpper = sid.toUpperCase();
   const sClassIds = stu.classIds || [];
+  const stuPrefix = getStudentPrefix_(sid);
   const batchNames = sClassIds.map(c => snap.clsMap[c] || c);
   const cpBlock = computeAssessmentBlock_(snap.papers || [], snap, stu);
   const exBlock = computeAssessmentBlock_(snap.exams || [], snap, stu);
 
+  const studentHomeworks = (snap.homeworks || [])
+    .filter(hw => {
+      const scope = parseHwClassScope_(hw.classId);
+      const hasMark = Boolean(hw.marks && hw.marks[sidUpper]);
+      if (hasMark) return true;
+      if (sClassIds.indexOf(scope.baseClassId) === -1) return false;
+      if (scope.centers.length > 0 && scope.centers.indexOf(stuPrefix) === -1) return false;
+      return true;
+    })
+    .map(hw => {
+      const scope = parseHwClassScope_(hw.classId);
+      return {
+        id: hw.id,
+        title: hw.title,
+        date: hw.date || '',
+        centerLabel: scope.label,
+        status: (hw.marks && hw.marks[sidUpper]) || ''
+      };
+    });
+
   return {
     brandName: snap.brandName || 'Chemistry Online Guru',
     brandLogo: snap.brandLogo || '',
+    oneSignalAppId: snap.oneSignalAppId || '',
     student: {
       id: sid,
       name: stu.name,
       phone: stu.phone || '',
       feeTier: stu.feeTier || 'full',
       batches: batchNames,
-      prefix: getStudentPrefix_(sid),
+      classIds: sClassIds,
+      prefix: stuPrefix,
       activeMonthLabel: snap.currentYM || '',
-      currentMonthPaid: Boolean(snap.currentMonthPaid && snap.currentMonthPaid[sid.toUpperCase()]),
-      dec2026Paid: Boolean(snap.currentMonthPaid && snap.currentMonthPaid[sid.toUpperCase()])
+      currentMonthPaid: Boolean(snap.currentMonthPaid && snap.currentMonthPaid[sidUpper]),
+      dec2026Paid: Boolean(snap.currentMonthPaid && snap.currentMonthPaid[sidUpper])
     },
     papers: cpBlock.items,
     examLeaderboards: cpBlock.leaderboards,
@@ -2614,7 +2769,8 @@ function buildStudentChemPulsePayloadFromSnap_(snap, stu) {
     generalExams: exBlock.items,
     generalExamLeaderboards: exBlock.leaderboards,
     generalExamSeriesStats: exBlock.seriesStats,
-    confirmedPayments: (snap.confirmedPayments && snap.confirmedPayments[sid.toUpperCase()]) ? snap.confirmedPayments[sid.toUpperCase()].slice().reverse() : []
+    homeworks: studentHomeworks,
+    confirmedPayments: (snap.confirmedPayments && snap.confirmedPayments[sidUpper]) ? snap.confirmedPayments[sidUpper].slice().reverse() : []
   };
 }
 
@@ -2705,7 +2861,7 @@ function doPost(e) {
     clearRateLimit_('staff_pin');
 
     // Server-side permission enforcement
-    if (role === 'manager' && ['deleteStudent', 'upsertClass', 'deleteClass', 'clearLogs', 'pushAll', 'saveSettings', 'upsertHomework', 'deleteHomework', 'markHomework', 'markBatchHomework', 'upsertChemPulsePaper', 'deleteChemPulsePaper', 'saveChemPulseMark', 'saveBatchChemPulseMarks', 'upsertExam', 'deleteExam', 'saveExamMark', 'saveBatchExamMarks', 'resetStudentPin', 'setStudentPinByStaff'].indexOf(action) !== -1) {
+    if (role === 'manager' && ['deleteStudent', 'upsertClass', 'deleteClass', 'clearLogs', 'pushAll', 'saveSettings', 'upsertHomework', 'deleteHomework', 'markHomework', 'markBatchHomework', 'upsertChemPulsePaper', 'deleteChemPulsePaper', 'saveChemPulseMark', 'saveBatchChemPulseMarks', 'upsertExam', 'deleteExam', 'saveExamMark', 'saveBatchExamMarks', 'resetStudentPin', 'setStudentPinByStaff', 'sendPushNotice'].indexOf(action) !== -1) {
       return jsonOut({ ok: false, error: 'Not allowed for Manager role' });
     }
     if (role === 'instructor' && ['clearLogs', 'pushAll'].indexOf(action) !== -1) {
@@ -2823,25 +2979,45 @@ function doPost(e) {
       clearChemPulseCache_();
       const sh = getOrCreateSheet(ss, 'Settings', ['Key', 'Value']);
       Object.keys(body.settings || {}).forEach(k => upsertByKey(sh, k, [k, body.settings[k]]));
+    } else if (action === 'sendPushNotice') {
+      const title = String(body.title || '').trim();
+      const message = String(body.message || '').trim();
+      if (!title || !message) return jsonOut({ ok: false, error: 'Title and message are required' });
+      const ctr = String(body.targetCenter || 'ALL').trim().toUpperCase();
+      const centers = (ctr && ctr !== 'ALL') ? ctr.split(',').map(s => s.trim()).filter(Boolean) : [];
+      const pushRes = sendOneSignalPush_(ss, { title: title, message: message, centers: centers });
+      appendLog(ss, 'attendance', body.logText || ('Sent push notification: ' + title));
+      return jsonOut({ ok: Boolean(pushRes.ok), skipped: Boolean(pushRes.skipped), error: pushRes.skipped ? 'OneSignal keys not configured yet' : (pushRes.error || (pushRes.errors ? JSON.stringify(pushRes.errors) : '')) });
     } else if (action === 'upsertHomework') {
+      clearChemPulseCache_();
       const sh = getOrCreateSheet(ss, 'Homework', HW_HEADERS);
       const hw = body.homework || {};
       upsertByKey(sh, hw.id + '|__META__', [hw.id + '|__META__', hw.id, hw.classId || '', hw.title || 'Homework', "'" + (hw.date || ''), '__META__', 'meta']);
       appendLog(ss, 'attendance', body.logText);
     } else if (action === 'deleteHomework') {
+      clearChemPulseCache_();
       const sh = getOrCreateSheet(ss, 'Homework', HW_HEADERS);
       deleteByKey(sh, body.homeworkId, 1);
       appendLog(ss, 'attendance', body.logText);
     } else if (action === 'markHomework') {
+      clearChemPulseCache_();
       const sh = getOrCreateSheet(ss, 'Homework', HW_HEADERS);
       const key = body.homeworkId + '|' + body.studentId;
       if (!body.status) {
         deleteByKey(sh, key, 0);
       } else {
         upsertByKey(sh, key, [key, body.homeworkId, body.classId || '', body.title || 'Homework', "'" + (body.date || ''), body.studentId, body.status]);
+        if (body.status === 'red') {
+          sendOneSignalPush_(ss, {
+            studentIds: [body.studentId],
+            title: '⚠️ Homework Not Done',
+            message: '"' + (body.title || 'Homework') + '" was marked Not Done (Red). Please complete it before the next class.'
+          });
+        }
       }
       appendLog(ss, 'attendance', body.logText);
     } else if (action === 'markBatchHomework') {
+      clearChemPulseCache_();
       const sh = getOrCreateSheet(ss, 'Homework', HW_HEADERS);
       const ids = body.studentIds || [];
       if (ids.length) {
@@ -2860,6 +3036,13 @@ function doPost(e) {
         });
         if (toAppend.length) {
           sh.getRange(sh.getLastRow() + 1, 1, toAppend.length, HW_HEADERS.length).setValues(toAppend);
+        }
+        if (body.status === 'red') {
+          sendOneSignalPush_(ss, {
+            studentIds: ids,
+            title: '⚠️ Homework Not Done',
+            message: '"' + (body.title || 'Homework') + '" was marked Not Done (Red). Please complete it before the next class.'
+          });
         }
       }
       appendLog(ss, 'attendance', body.logText);
@@ -3708,6 +3891,8 @@ function doPost(e) {
         if (typeof d.brandLogo === 'string') appData.brandLogo = d.brandLogo;
         if (d.waReminderTemplate) appData.waReminderTemplate = d.waReminderTemplate;
         if (d.waReceiptTemplate) appData.waReceiptTemplate = d.waReceiptTemplate;
+        if (typeof d.oneSignalAppId === 'string') appData.oneSignalAppId = d.oneSignalAppId;
+        if (typeof d.oneSignalConfigured === 'boolean') appData.oneSignalConfigured = d.oneSignalConfigured;
         if (Array.isArray(d.classes) && d.classes.length > 0) appData.classes = d.classes;
         if (Array.isArray(d.students)) appData.students = d.students;
         if (Array.isArray(d.homeworks)) appData.homeworks = d.homeworks;
@@ -3976,6 +4161,21 @@ function doPost(e) {
       });
     }
 
+    function syncPushPanelUI() {
+      const appInp = document.getElementById('push-appid-input');
+      const badge = document.getElementById('push-status-badge');
+      if (appInp && !appInp.value && appData.oneSignalAppId) appInp.value = appData.oneSignalAppId;
+      if (badge) {
+        if (appData.oneSignalConfigured) {
+          badge.textContent = 'Push Active';
+          badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-xl border bg-emerald-500/20 border-emerald-500/40 text-emerald-300';
+        } else {
+          badge.textContent = 'Not Configured';
+          badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-xl border bg-slate-800 border-slate-700 text-slate-300';
+        }
+      }
+    }
+
     function renderAll() {
       updateActiveYmLabels();
       updatePastMonthBanner();
@@ -3997,6 +4197,7 @@ function doPost(e) {
       if (activeTabId === 'tab-chempulse') renderChemPulseTab();
       if (activeTabId === 'tab-exams') renderExamsTab();
       if (activeTabId === 'tab-warnings') renderWarningsTab();
+      syncPushPanelUI();
       if (activeTabId === 'tab-dashboard') renderDashboard();
       if (activeTabId === 'tab-students') renderStudentDirectory();
       if (activeTabId === 'tab-print') renderPrintStudio();
@@ -7231,6 +7432,60 @@ function doPost(e) {
           cloudPost({ action: 'pushAll', data: { brandName: appData.brandName, brandLogo: appData.brandLogo || '', waReminderTemplate: appData.waReminderTemplate, waReceiptTemplate: appData.waReceiptTemplate, classes: appData.classes, students: appData.students, homeworks: ensureHomeworksArray(), chempulse: ensureChemPulseArray(), exams: ensureExamsArray(), logs: appData.logs } }, false);
         });
       });
+      syncPushPanelUI();
+      document.getElementById('push-keys-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (currentRole === 'manager') return;
+        const appId = document.getElementById('push-appid-input').value.trim();
+        const restKey = document.getElementById('push-restkey-input').value.trim();
+        if (!appId) { showToast('Enter your OneSignal App ID first.', 'warn'); return; }
+        const settingsPayload = { oneSignalAppId: appId };
+        if (restKey) settingsPayload.oneSignalRestKey = restKey;
+        appData.oneSignalAppId = appId;
+        if (restKey) appData.oneSignalConfigured = true;
+        saveData();
+        syncPushPanelUI();
+        document.getElementById('push-restkey-input').value = '';
+        await cloudPost({ action: 'saveSettings', settings: settingsPayload }, false);
+        showToast('OneSignal Push settings saved!', 'success');
+      });
+
+      document.getElementById('push-broadcast-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (currentRole === 'manager') return;
+        if (!cloudConfig.url || !cloudConfig.pin) { showToast('Connect Google Sheets first.', 'warn'); return; }
+        const title = document.getElementById('push-msg-title').value.trim();
+        const message = document.getElementById('push-msg-body').value.trim();
+        const targetCenter = document.getElementById('push-target-center').value || 'ALL';
+        if (!title || !message) return;
+        const btn = document.getElementById('btn-send-push-now');
+        btn.disabled = true;
+        try {
+          const res = await fetch(cloudConfig.url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              pin: cloudConfig.pin,
+              action: 'sendPushNotice',
+              title, message, targetCenter,
+              logText: `[${roleLabel()}] Sent Push "${title}" (${targetCenter})`
+            })
+          });
+          const data = await res.json();
+          if (data && data.ok) {
+            showToast('Push notification sent to students!', 'success');
+            document.getElementById('push-msg-title').value = '';
+            document.getElementById('push-msg-body').value = '';
+          } else {
+            showToast((data && data.error) || 'Could not send push — check OneSignal keys.', 'error');
+          }
+        } catch (err) {
+          showToast('Network error sending push notification.', 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
       document.getElementById('btn-copy-apps-script').addEventListener('click', () => {
         copyTextToClipboard(APPS_SCRIPT_CODE, 'v4.0 3-Role Apps Script copied! Paste into Code.gs & deploy New Version.');
       });
